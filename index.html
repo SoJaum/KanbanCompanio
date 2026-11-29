@@ -684,6 +684,39 @@
             border: 1.5px solid #000000;
         }
 
+        /* Badges de Dificuldade (Leve / Média / Pesada) */
+        .diff-easy   { background-color: color-mix(in srgb, #10b981 16%, transparent); color: #047857; border: 1px solid color-mix(in srgb, #10b981 42%, transparent); }
+        .diff-medium { background-color: color-mix(in srgb, #f59e0b 16%, transparent); color: #b45309; border: 1px solid color-mix(in srgb, #f59e0b 42%, transparent); }
+        .diff-hard   { background-color: color-mix(in srgb, #ef4444 16%, transparent); color: #b91c1c; border: 1px solid color-mix(in srgb, #ef4444 42%, transparent); }
+
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .diff-easy   { color: #34d399; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .diff-medium { color: #fbbf24; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .diff-hard   { color: #f87171; }
+
+        [data-theme="eink"] .diff-easy,
+        [data-theme="eink"] .diff-medium,
+        [data-theme="eink"] .diff-hard {
+            background-color: #ffffff;
+            color: #000000;
+            border: 1.5px solid #000000;
+        }
+
+        /* Medidor de Energia & Pontos da Semana */
+        .energy-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+        .energy-dot-today {
+            background-color: var(--accent);
+            box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
+        }
+        .energy-dot-spill {
+            background-color: color-mix(in srgb, var(--accent) 45%, var(--text-muted));
+            opacity: 0.78;
+        }
+
         /* Barra estilizada para obras em lançamento (sem teto fixo) */
         .ongoing-track {
             background: repeating-linear-gradient(
@@ -951,13 +984,23 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] theme-muted mb-1">Dificuldade</label>
+                                    <select id="kdDifficulty" class="w-full input-themed rounded-lg p-2 text-xs">
+                                        <option value="easy">🟢 Leve (15m)</option>
+                                        <option value="medium" selected>🟡 Média (35m)</option>
+                                        <option value="hard">🔴 Pesada (60m)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] theme-muted mb-1">Tag / Categoria</label>
+                                    <input type="text" id="kdTag" placeholder="Ex: Urgente, Dev" class="w-full input-themed rounded-lg p-2 text-sm">
+                                </div>
+                            </div>
                             <div>
                                 <label class="block text-[11px] theme-muted mb-1">Título *</label>
                                 <input type="text" id="kdTitle" required placeholder="Ex: Refatorar Login" class="w-full input-themed rounded-lg p-2 text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] theme-muted mb-1">Tag / Categoria</label>
-                                <input type="text" id="kdTag" placeholder="Ex: Urgente, LastRide, Dev" class="w-full input-themed rounded-lg p-2 text-sm">
                             </div>
                             <div>
                                 <label class="block text-[11px] theme-muted mb-1">Detalhes</label>
@@ -1421,6 +1464,108 @@
                 </div>
             </section>
 
+            <!-- =================================================
+                 MÓDULO 11: ENERGIA & HOJE (PLANEJADOR POR BATERIA)
+                 ================================================= -->
+            <section id="view-energy" class="module-view hidden flex-1 overflow-y-auto p-3 sm:p-6">
+                <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                    <!-- Coluna Esquerda: Medidor Circular + Distribuição da Semana -->
+                    <div class="lg:col-span-5 space-y-5">
+                        <div class="theme-surface-card p-5 space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-bold text-base theme-text">Como está sua energia?</h3>
+                                    <p class="text-[11px] theme-muted">Ajuste o medidor para reorganizar o que dá pra fazer hoje</p>
+                                </div>
+                                <span id="energyConfirmedBadge" class="hidden badge-emerald text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">✓ Confirmado</span>
+                            </div>
+
+                            <!-- Medidor Circular SVG (Arco 240°) -->
+                            <div class="flex flex-col items-center justify-center py-2">
+                                <div class="relative w-56 h-44 flex items-center justify-center select-none">
+                                    <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible">
+                                        <!-- Trilha de fundo -->
+                                        <path d="M 32 145 A 82 82 0 1 1 188 145" fill="none" stroke="var(--border-color)" stroke-width="12" stroke-linecap="round"></path>
+                                        <!-- Arco ativo -->
+                                        <path id="energyGaugeArc" d="M 32 145 A 82 82 0 1 1 188 145" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="344" stroke-dashoffset="138" style="transition: stroke-dashoffset 0.22s ease, stroke 0.22s ease; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 45%, transparent));"></path>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center pt-5 pointer-events-none">
+                                        <div id="energyPercentText" class="mono text-4xl font-bold theme-text leading-none">60%</div>
+                                        <div id="energyStateLabel" class="text-[11px] font-bold uppercase tracking-widest theme-accent-text mt-1.5">ESTÁVEL</div>
+                                    </div>
+                                </div>
+
+                                <!-- Slider contínuo -->
+                                <div class="w-full px-2 mt-1">
+                                    <input type="range" id="energySlider" min="10" max="100" step="5" value="60" oninput="app.setEnergyLevel(this.value, false)" onchange="app.setEnergyLevel(this.value, true)" class="w-full checkbox-accent cursor-pointer">
+                                </div>
+
+                                <!-- Presets Rápidos -->
+                                <div class="grid grid-cols-5 gap-1.5 w-full mt-3" id="energyPresetsRow">
+                                    <button onclick="app.setEnergyLevel(15, true)" data-preset="15" class="energy-preset-btn btn-secondary py-1.5 text-[11px] font-semibold">15%</button>
+                                    <button onclick="app.setEnergyLevel(35, true)" data-preset="35" class="energy-preset-btn btn-secondary py-1.5 text-[11px] font-semibold">35%</button>
+                                    <button onclick="app.setEnergyLevel(60, true)" data-preset="60" class="energy-preset-btn btn-secondary py-1.5 text-[11px] font-semibold">60%</button>
+                                    <button onclick="app.setEnergyLevel(80, true)" data-preset="80" class="energy-preset-btn btn-secondary py-1.5 text-[11px] font-semibold">80%</button>
+                                    <button onclick="app.setEnergyLevel(100, true)" data-preset="100" class="energy-preset-btn btn-secondary py-1.5 text-[11px] font-semibold">100%</button>
+                                </div>
+                            </div>
+
+                            <p id="energyGuidanceText" class="text-xs theme-muted text-center leading-relaxed theme-sub-card p-3"></p>
+                        </div>
+
+                        <!-- Distribuição da Semana (Colunas de Pontinhos estilo o vídeo) -->
+                        <div class="theme-surface-card p-5 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="font-bold text-sm theme-text">Sua Semana</h4>
+                                    <p id="energyWeekSubtitle" class="text-[11px] theme-muted">Distribuição automática das tarefas pendentes</p>
+                                </div>
+                                <div class="flex items-center gap-2 text-[10px] theme-muted shrink-0">
+                                    <span class="flex items-center gap-1"><span class="energy-dot energy-dot-today inline-block"></span>Hoje</span>
+                                    <span class="flex items-center gap-1"><span class="energy-dot energy-dot-spill inline-block"></span>Próx. dias</span>
+                                </div>
+                            </div>
+                            <div id="energyWeekGrid" class="grid grid-cols-7 gap-2 pt-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Coluna Direita: Suas Ações Recomendadas para Hoje -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="theme-surface-card p-5 space-y-4">
+                            <div class="flex flex-wrap items-start justify-between gap-3 border-b theme-border pb-3.5">
+                                <div>
+                                    <h3 id="energyPlanTitle" class="font-bold text-base sm:text-lg theme-text">Suas ações em 60%</h3>
+                                    <p id="energyPlanBreakdown" class="text-xs theme-muted mt-0.5">--</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div id="energyTimeEstimate" class="mono text-sm font-bold theme-accent-text">~0 min</div>
+                                    <div id="energyFinishClock" class="text-[10px] theme-muted">término estimado</div>
+                                </div>
+                            </div>
+
+                            <!-- Filtro de Origem -->
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5" id="energySourceFilters"></div>
+                                <span class="text-[10px] theme-muted">Toque na dificuldade para ajustar</span>
+                            </div>
+
+                            <!-- Lista de Tarefas do Dia -->
+                            <div id="energyActionsList" class="space-y-2.5"></div>
+
+                            <!-- Rodapé: Overflow + Confirmar -->
+                            <div class="pt-3 border-t theme-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div id="energyOverflowNote" class="text-xs theme-muted"></div>
+                                <button onclick="app.confirmEnergyPlan()" class="btn-primary px-5 py-2.5 text-xs sm:text-sm font-bold shrink-0">
+                                    ✓ Confirmar Plano de Hoje
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -1580,13 +1725,23 @@
                         </select>
                     </div>
                 </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs theme-muted mb-1">Dificuldade</label>
+                        <select id="kmDifficulty" class="w-full input-themed rounded-lg p-2 text-xs">
+                            <option value="easy">🟢 Leve (15m)</option>
+                            <option value="medium" selected>🟡 Média (35m)</option>
+                            <option value="hard">🔴 Pesada (60m)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs theme-muted mb-1">Tag / Categoria</label>
+                        <input type="text" id="kmTag" placeholder="Ex: Urgente, Dev" class="w-full input-themed rounded-lg p-2 text-sm">
+                    </div>
+                </div>
                 <div>
                     <label class="block text-xs theme-muted mb-1">Título *</label>
                     <input type="text" id="kmTitle" required placeholder="Ex: Refatorar Login" class="w-full input-themed rounded-lg p-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs theme-muted mb-1">Tag / Categoria</label>
-                    <input type="text" id="kmTag" placeholder="Ex: Urgente, Dev" class="w-full input-themed rounded-lg p-2 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs theme-muted mb-1">Detalhes</label>
@@ -1833,7 +1988,7 @@
                     <input type="url" id="rtdbUrlInput" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" class="w-full input-themed rounded-lg p-2.5 text-xs mono">
                     <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5">
                         <span class="text-[10px] theme-muted">Encontre em: Console Firebase → Realtime Database → URL no topo</span>
-                        <button type="button" onclick="document.getElementById('rtdbUrlInput').value='https://warhammer-e3ea0-default-rtdb.firebaseio.com'" class="text-[10px] theme-accent-text underline">Usar warhammer-e3ea0</button>
+                        <button type="button" onclick="document.getElementById('rtdbUrlInput').value='hhttps://arquivista-mobile-default-rtdb.firebaseio.com/'" class="text-[10px] theme-accent-text underline">Usar warhammer-e3ea0</button>
                     </div>
                 </div>
 
@@ -1966,8 +2121,30 @@
         const SYNC_KEY_STORAGE = "kanban_hub_sync_key";
         const SNAPSHOTS_KEY = "kanban_hub_snapshots";
         const DEVICE_ID_KEY = "kanban_hub_device_id";
+        const RTDB_LOCAL_KEY = "kanban_hub_rtdb_permanent";
         const DEFAULT_SYNC_KEY = "meu-hub-2026";
+        const DEFAULT_RTDB_URL = "https://warhammer-e3ea0-default-rtdb.firebaseio.com";
         const MAX_SNAPSHOTS = 8;
+
+        const DIFFICULTY_META = {
+            easy:   { label: "Leve",   short: "🟢 Leve",   cls: "diff-easy",   cost: 1, mins: 15 },
+            medium: { label: "Média",  short: "🟡 Média",  cls: "diff-medium", cost: 2, mins: 35 },
+            hard:   { label: "Pesada", short: "🔴 Pesada", cls: "diff-hard",   cost: 3, mins: 60 }
+        };
+
+        function loadPermanentRtdbLocal() {
+            try {
+                const raw = localStorage.getItem(RTDB_LOCAL_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch {}
+            return null;
+        }
+
+        function savePermanentRtdbLocal(cfg) {
+            try {
+                localStorage.setItem(RTDB_LOCAL_KEY, JSON.stringify(cfg));
+            } catch {}
+        }
 
         const PROJECT_COLORS = [
             { name: "Roxo",      hex: "#7852ee" },
@@ -2001,6 +2178,10 @@
             {
                 id: "kanban", label: "Kanban", fullTitle: "Quadro Kanban", subtitle: "Índice digital dos seus post-its físicos",
                 icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>`
+            },
+            {
+                id: "energy", label: "Energia", fullTitle: "Energia & Hoje", subtitle: "Organize o que dá pra fazer conforme sua bateria",
+                icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`
             },
             {
                 id: "radio", label: "Rádio", fullTitle: "Rádio YouTube", subtitle: "Playlists do YouTube tocando em loop contínuo",
@@ -2083,9 +2264,9 @@
                 updatedAt: 0,
                 isDefaultSeed: true,
                 kanban: [
-                    { id: "def1", code: "LR-01", title: "Mexer no Last Ride", tag: "LastRide", desc: "Desenvolvimento principal no Godot", status: "doing", timestamp: Date.now() - 3000, x: 80, y: 80, links: ["def2"] },
-                    { id: "def2", code: "ARQ-02", title: "Cartas Arquivista", tag: "Arquivista", desc: "Gerador ou UI das cápsulas/cartas", status: "todo", timestamp: Date.now() - 2000, x: 460, y: 120, links: [] },
-                    { id: "def3", code: "DEV-01", title: "Organizar Mural Físico", tag: "Dev", desc: "Revisar post-its concluídos no mural de giz", status: "done", timestamp: Date.now() - 1000, x: 80, y: 380, links: [] }
+                    { id: "def1", code: "LR-01", title: "Mexer no Last Ride", tag: "LastRide", desc: "Desenvolvimento principal no Godot", status: "doing", difficulty: "hard", timestamp: Date.now() - 3000, x: 80, y: 80, links: ["def2"] },
+                    { id: "def2", code: "ARQ-02", title: "Cartas Arquivista", tag: "Arquivista", desc: "Gerador ou UI das cápsulas/cartas", status: "todo", difficulty: "medium", timestamp: Date.now() - 2000, x: 460, y: 120, links: [] },
+                    { id: "def3", code: "DEV-01", title: "Organizar Mural Físico", tag: "Dev", desc: "Revisar post-its concluídos no mural de giz", status: "done", difficulty: "easy", timestamp: Date.now() - 1000, x: 80, y: 380, links: [] }
                 ],
                 ideas: [
                     { id: "idea1", title: "Modo foco com som ambiente", text: "Adicionar um timer rápido ou lista de prioridades diárias.", tags: ["Companion"], pinned: true, createdAt: Date.now() }
@@ -2112,15 +2293,15 @@
                     {
                         id: "proj_arq", name: "O Arquivista", status: "Ativo", color: "#7852ee", desc: "Sistema de cápsulas, cartas e arquivo pessoal.",
                         features: [
-                            { id: "pf1", title: "Layout das cartas e tags", priority: "Alta", done: false },
-                            { id: "pf2", title: "Filtro rápido por categoria", priority: "Média", done: true }
+                            { id: "pf1", title: "Layout das cartas e tags", priority: "Alta", difficulty: "medium", done: false },
+                            { id: "pf2", title: "Filtro rápido por categoria", priority: "Média", difficulty: "easy", done: true }
                         ]
                     },
                     {
                         id: "proj_comp", name: "Kanban Companion", status: "Ativo", color: "#10b981", desc: "Hub digital blindado complementar aos post-its físicos.",
                         features: [
-                            { id: "pf3", title: "Sincronização blindada no Firebase", priority: "Alta", done: true },
-                            { id: "pf4", title: "Testar instalação PWA no celular", priority: "Média", done: false }
+                            { id: "pf3", title: "Sincronização blindada no Firebase", priority: "Alta", difficulty: "hard", done: true },
+                            { id: "pf4", title: "Testar instalação PWA no celular", priority: "Média", difficulty: "easy", done: false }
                         ]
                     }
                 ],
@@ -2145,11 +2326,16 @@
                     linkedTaskId: ""
                 },
                 voiceNotes: [],
+                energy: {
+                    level: 60,
+                    confirmedAt: 0,
+                    lastDate: todayKey
+                },
                 rtdbConfig: {
-                    databaseURL: "",
+                    databaseURL: DEFAULT_RTDB_URL,
                     uid: "jp",
                     showAllSessions: true,
-                    listenDialCmd: false
+                    listenDialCmd: true
                 }
             };
         }
@@ -2187,13 +2373,17 @@
         // Normaliza projetos garantindo a cor (compatível com backups antigos)
         function normalizeProjectItem(p, idx) {
             const fallbackColor = PROJECT_COLORS[idx % PROJECT_COLORS.length].hex;
+            const rawFeats = Array.isArray(p.features) ? p.features : [];
             return {
                 id: p.id || uid(),
                 name: p.name || "Projeto",
                 status: p.status || "Ativo",
                 color: /^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : fallbackColor,
                 desc: p.desc || "",
-                features: Array.isArray(p.features) ? p.features : []
+                features: rawFeats.map(f => ({
+                    ...f,
+                    difficulty: DIFFICULTY_META[f.difficulty] ? f.difficulty : "medium"
+                }))
             };
         }
 
@@ -2203,12 +2393,19 @@
             if (!raw || typeof raw !== "object") return base;
             const todayKey = formatDateKey(new Date());
             const rawPomo = raw.pomodoro && typeof raw.pomodoro === "object" ? raw.pomodoro : {};
+            const rawEnergy = raw.energy && typeof raw.energy === "object" ? raw.energy : {};
+            const localRtdb = loadPermanentRtdbLocal();
             const rawRtdb = raw.rtdbConfig && typeof raw.rtdbConfig === "object" ? raw.rtdbConfig : {};
+            const resolvedRtdbUrl = String(rawRtdb.databaseURL || localRtdb?.databaseURL || DEFAULT_RTDB_URL).trim();
+
             return {
                 theme: THEMES.some(t => t.id === raw.theme) ? raw.theme : "obsidian",
                 updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),
                 isDefaultSeed: typeof raw.isDefaultSeed === "boolean" ? raw.isDefaultSeed : fallbackIsSeed,
-                kanban: Array.isArray(raw.kanban) ? raw.kanban : [],
+                kanban: Array.isArray(raw.kanban) ? raw.kanban.map(k => ({
+                    ...k,
+                    difficulty: DIFFICULTY_META[k.difficulty] ? k.difficulty : "medium"
+                })) : [],
                 ideas: Array.isArray(raw.ideas) ? raw.ideas : [],
                 links: Array.isArray(raw.links) ? raw.links : [],
                 lists: Array.isArray(raw.lists) ? raw.lists : [],
@@ -2229,11 +2426,16 @@
                     linkedTaskId: rawPomo.linkedTaskId || ""
                 },
                 voiceNotes: Array.isArray(raw.voiceNotes) ? raw.voiceNotes : [],
+                energy: {
+                    level: Math.max(10, Math.min(100, parseInt(rawEnergy.level, 10) || 60)),
+                    confirmedAt: rawEnergy.lastDate === todayKey ? (parseInt(rawEnergy.confirmedAt, 10) || 0) : 0,
+                    lastDate: todayKey
+                },
                 rtdbConfig: {
-                    databaseURL: String(rawRtdb.databaseURL || "").trim(),
-                    uid: String(rawRtdb.uid || "jp").trim() || "jp",
-                    showAllSessions: rawRtdb.showAllSessions !== false,
-                    listenDialCmd: Boolean(rawRtdb.listenDialCmd)
+                    databaseURL: resolvedRtdbUrl,
+                    uid: String(rawRtdb.uid || localRtdb?.uid || "jp").trim() || "jp",
+                    showAllSessions: rawRtdb.showAllSessions !== undefined ? Boolean(rawRtdb.showAllSessions) : (localRtdb?.showAllSessions !== false),
+                    listenDialCmd: rawRtdb.listenDialCmd !== undefined ? Boolean(rawRtdb.listenDialCmd) : (localRtdb?.listenDialCmd !== false)
                 }
             };
         }
@@ -2315,6 +2517,7 @@
         let activeProjectId = state.projects[0]?.id || null;
         let quickColorProjectId = null;
         let activeReadingStatus = "all";
+        let energySourceFilter = "all"; // all | kanban | projects
 
         const nowDate = new Date();
         let calYear = nowDate.getFullYear();
@@ -2608,6 +2811,7 @@
                 radioStations: srcState.radioStations || [],
                 pomodoro: srcState.pomodoro || {},
                 voiceNotes: srcState.voiceNotes || [],
+                energy: srcState.energy || {},
                 rtdbConfig: srcState.rtdbConfig || {}
             }));
         }
@@ -2982,8 +3186,8 @@
                 `;
             }).join("");
 
-            const primaryMobileIds = ["kanban", "radio", "lists", "calendar"];
-            const secondaryMobileIds = ["pomodoro", "ideas", "voice", "links", "projects", "readings"];
+            const primaryMobileIds = ["kanban", "energy", "lists", "calendar"];
+            const secondaryMobileIds = ["radio", "pomodoro", "ideas", "voice", "links", "projects", "readings"];
             const isSecondaryActive = secondaryMobileIds.includes(activeModule);
 
             const mobileNav = document.getElementById("mobileBottomNav");
@@ -3069,6 +3273,11 @@
                 actions.innerHTML = `
                     <button onclick="app.resetPomodoro()" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">↺ Reset</button>
                 `;
+            } else if (activeModule === "energy") {
+                actions.innerHTML = `
+                    <button onclick="app.switchModule('kanban')" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">📌 Post-its</button>
+                    <button onclick="app.confirmEnergyPlan()" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">✓ Confirmar</button>
+                `;
             } else if (activeModule === "calendar" || activeModule === "voice") {
                 actions.innerHTML = `
                     <button onclick="app.openRtdbModal()" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
@@ -3113,6 +3322,8 @@
                 renderPomodoro();
             } else if (modId === "voice") {
                 renderVoiceNotes();
+            } else if (modId === "energy") {
+                renderEnergy();
             }
         }
 
@@ -3280,6 +3491,7 @@
                         card.style.borderLeftColor = meta.border;
 
                         const linksCount = Array.isArray(entry.links) ? entry.links.length : 0;
+                        const diffMeta = DIFFICULTY_META[entry.difficulty] || DIFFICULTY_META.medium;
                         const descHtml = entry.desc
                             ? esc(entry.desc).replace(/\n/g, "<br>")
                             : `<span class="italic theme-muted opacity-65">Sem detalhes adicionais.</span>`;
@@ -3287,21 +3499,24 @@
                         card.innerHTML = `
                             <div class="drag-handle theme-panel-alt px-3 py-2.5 border-b theme-border flex items-center justify-between gap-2">
                                 <span class="mono text-sm font-bold theme-accent-text theme-sub-card px-2 py-0.5">${esc(entry.code)}</span>
-                                ${entry.tag ? `<span class="tag-pill text-[11px] font-semibold px-2 py-0.5 rounded-full truncate max-w-[130px]">${esc(entry.tag)}</span>` : ""}
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <button onclick="app.cycleTaskDifficulty('kanban', '${entry.id}')" class="${diffMeta.cls} text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0" title="Clique para mudar dificuldade">${diffMeta.short}</button>
+                                    ${entry.tag ? `<span class="tag-pill text-[10px] font-semibold px-2 py-0.5 rounded-full truncate max-w-[95px]">${esc(entry.tag)}</span>` : ""}
+                                </div>
                             </div>
                             <div class="p-3.5 flex flex-col gap-2.5">
-                                <h4 class="font-semibold text-sm theme-text leading-snug">${esc(entry.title)}</h4>
-                                <div class="text-xs theme-muted max-h-44 overflow-y-auto leading-relaxed">${descHtml}</div>
+                                <h4 class="font-bold text-sm theme-text leading-snug break-words">${esc(entry.title)}</h4>
+                                <div class="text-xs theme-muted max-h-40 overflow-y-auto leading-relaxed">${descHtml}</div>
                                 <div class="pt-2.5 border-t theme-border flex items-center justify-between gap-2">
-                                    <select onchange="app.changeKanbanStatus('${entry.id}', this.value)" class="input-themed text-[11px] px-2 py-1 cursor-pointer">
+                                    <select onchange="app.changeKanbanStatus('${entry.id}', this.value)" class="input-themed px-2 py-1 text-[11px] font-medium cursor-pointer">
                                         <option value="todo" ${st === "todo" ? "selected" : ""}>A Fazer</option>
                                         <option value="doing" ${st === "doing" ? "selected" : ""}>Em Andamento</option>
                                         <option value="done" ${st === "done" ? "selected" : ""}>Concluído</option>
                                     </select>
-                                    <div class="flex items-center gap-1">
-                                        <button onclick="app.openLinkModal('${entry.id}')" class="btn-ghost p-1.5 text-xs ${linksCount > 0 ? "theme-accent-text" : ""}" title="Ligar dependências (${linksCount})">🔗${linksCount > 0 ? `<span class="mono text-[10px] ml-0.5">${linksCount}</span>` : ""}</button>
-                                        <button onclick="app.openKanbanForm('${entry.id}')" class="btn-ghost p-1.5 text-xs" title="Editar">✏️</button>
-                                        <button onclick="app.deleteKanbanEntry('${entry.id}')" class="btn-danger-ghost p-1.5 text-xs" title="Excluir">🗑️</button>
+                                    <div class="flex items-center gap-0.5 shrink-0">
+                                        <button onclick="app.openLinkModal('${entry.id}')" class="btn-ghost px-1.5 py-1 text-xs ${linksCount > 0 ? "theme-accent-text font-bold" : ""}" title="Ligar dependências">🔗${linksCount > 0 ? linksCount : ""}</button>
+                                        <button onclick="app.openKanbanForm('${entry.id}')" class="btn-ghost p-1 text-xs" title="Editar">✏️</button>
+                                        <button onclick="app.deleteKanbanEntry('${entry.id}')" class="btn-danger-ghost p-1 text-xs" title="Excluir">🗑️</button>
                                     </div>
                                 </div>
                             </div>
@@ -3330,6 +3545,7 @@
                     listGrid.innerHTML = sorted.map(entry => {
                         const st = entry.status || "todo";
                         const meta = getKanbanStatusMeta(st);
+                        const diffMeta = DIFFICULTY_META[entry.difficulty] || DIFFICULTY_META.medium;
                         const linksCount = Array.isArray(entry.links) ? entry.links.length : 0;
                         const descHtml = entry.desc
                             ? esc(entry.desc).replace(/\n/g, "<br>")
@@ -3338,21 +3554,24 @@
                             <div class="theme-surface-card overflow-hidden flex flex-col ${st === "done" ? "opacity-65" : ""}" style="border-left: 4px solid ${meta.border};">
                                 <div class="theme-panel-alt px-3.5 py-2.5 border-b theme-border flex items-center justify-between gap-2">
                                     <span class="mono text-sm font-bold theme-accent-text">${esc(entry.code)}</span>
-                                    ${entry.tag ? `<span class="tag-pill text-[10px] font-semibold px-2 py-0.5 rounded-full truncate max-w-[130px]">${esc(entry.tag)}</span>` : ""}
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <button onclick="app.cycleTaskDifficulty('kanban', '${entry.id}')" class="${diffMeta.cls} text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" title="Clique para mudar dificuldade">${diffMeta.short}</button>
+                                        ${entry.tag ? `<span class="tag-pill text-[10px] font-semibold px-2 py-0.5 rounded-full truncate max-w-[100px]">${esc(entry.tag)}</span>` : ""}
+                                    </div>
                                 </div>
-                                <div class="p-3.5 flex-1 flex flex-col gap-2">
-                                    <h4 class="font-semibold text-sm theme-text leading-snug">${esc(entry.title)}</h4>
-                                    <p class="text-xs theme-muted flex-1 leading-relaxed">${descHtml}</p>
-                                    <div class="pt-2.5 border-t theme-border flex items-center justify-between gap-2">
-                                        <select onchange="app.changeKanbanStatus('${entry.id}', this.value)" class="input-themed text-[11px] px-2 py-1">
+                                <div class="p-3.5 flex flex-col gap-2.5 flex-1">
+                                    <h4 class="font-bold text-sm theme-text leading-snug break-words">${esc(entry.title)}</h4>
+                                    <div class="text-xs theme-muted leading-relaxed flex-1">${descHtml}</div>
+                                    <div class="pt-2.5 border-t theme-border flex items-center justify-between gap-2 mt-auto">
+                                        <select onchange="app.changeKanbanStatus('${entry.id}', this.value)" class="input-themed px-2 py-1 text-[11px] font-medium cursor-pointer">
                                             <option value="todo" ${st === "todo" ? "selected" : ""}>A Fazer</option>
                                             <option value="doing" ${st === "doing" ? "selected" : ""}>Em Andamento</option>
                                             <option value="done" ${st === "done" ? "selected" : ""}>Concluído</option>
                                         </select>
-                                        <div class="flex items-center gap-1">
-                                            <button onclick="app.openLinkModal('${entry.id}')" class="btn-ghost p-1.5 text-xs ${linksCount > 0 ? "theme-accent-text" : ""}" title="Ligar">🔗</button>
-                                            <button onclick="app.openKanbanForm('${entry.id}')" class="btn-ghost p-1.5 text-xs" title="Editar">✏️</button>
-                                            <button onclick="app.deleteKanbanEntry('${entry.id}')" class="btn-danger-ghost p-1.5 text-xs" title="Excluir">🗑️</button>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button onclick="app.openLinkModal('${entry.id}')" class="btn-ghost px-1.5 py-1 text-xs ${linksCount > 0 ? "theme-accent-text font-bold" : ""}" title="Ligar dependências">🔗${linksCount > 0 ? linksCount : ""}</button>
+                                            <button onclick="app.openKanbanForm('${entry.id}')" class="btn-ghost p-1 text-xs" title="Editar">✏️</button>
+                                            <button onclick="app.deleteKanbanEntry('${entry.id}')" class="btn-danger-ghost p-1 text-xs" title="Excluir">🗑️</button>
                                         </div>
                                     </div>
                                 </div>
@@ -3740,10 +3959,15 @@
 
                     <form onsubmit="app.addProjectFeature(event)" class="flex flex-col sm:flex-row gap-2">
                         <input type="text" id="newFeatTitleInput" required placeholder="O que você quer colocar em ${esc(activeProj.name)}?" class="flex-1 input-themed px-3 py-2 text-sm">
-                        <select id="newFeatPriorityInput" class="input-themed px-3 py-2 text-xs sm:w-32">
+                        <select id="newFeatPriorityInput" class="input-themed px-2.5 py-2 text-xs sm:w-28">
                             <option value="Alta">Alta</option>
                             <option value="Média" selected>Média</option>
                             <option value="Baixa">Baixa</option>
+                        </select>
+                        <select id="newFeatDiffInput" class="input-themed px-2.5 py-2 text-xs sm:w-32">
+                            <option value="easy">🟢 Leve</option>
+                            <option value="medium" selected>🟡 Média</option>
+                            <option value="hard">🔴 Pesada</option>
                         </select>
                         <button type="submit" class="btn-primary px-4 py-2 text-xs font-semibold shrink-0">+ Feature</button>
                     </form>
@@ -3753,13 +3977,15 @@
                             ? `<p class="text-xs theme-muted italic text-center py-6">Nenhuma feature cadastrada neste projeto.</p>`
                             : sortedFeats.map(f => {
                                 const pBadge = f.priority === "Alta" ? "badge-red" : f.priority === "Baixa" ? "badge-sky" : "badge-amber";
+                                const dMeta = DIFFICULTY_META[f.difficulty] || DIFFICULTY_META.medium;
                                 return `
                                     <div class="theme-sub-card px-3 py-2.5 flex items-center justify-between gap-3">
                                         <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
                                             <input type="checkbox" ${f.done ? "checked" : ""} onchange="app.toggleProjectFeature('${f.id}')" class="w-4 h-4 checkbox-accent rounded shrink-0">
                                             <span class="text-sm break-words ${f.done ? "line-through theme-muted opacity-65" : "theme-text"}">${esc(f.title)}</span>
                                         </label>
-                                        <div class="flex items-center gap-2 shrink-0">
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button type="button" onclick="app.cycleTaskDifficulty('project', '${f.id}', '${activeProj.id}')" class="${dMeta.cls} text-[10px] font-bold px-2 py-0.5 rounded-full" title="Mudar dificuldade">${dMeta.short}</button>
                                             <span class="${pBadge} text-[10px] font-bold px-2 py-0.5 rounded-full">${esc(f.priority || "Média")}</span>
                                             <button onclick="app.deleteProjectFeature('${f.id}')" class="btn-danger-ghost px-1.5 py-1 text-xs">✕</button>
                                         </div>
@@ -4953,10 +5179,321 @@
         }
 
         // =========================================================
-        // 21. MODAL NUVEM / BACKUP & MÁQUINA DO TEMPO
+        // 20.5. MÓDULO 11: ENERGIA & HOJE (ALGORITMO DE BATERIA)
         // =========================================================
+        function getEnergyProfile(level) {
+            if (level <= 20) {
+                return {
+                    label: "DESCANSO",
+                    maxActions: 3,
+                    maxCost: 4,
+                    preferHardFirst: false,
+                    allowHard: false,
+                    guidance: "Bateria baixa — apenas 2 a 3 ações essenciais e leves. O restante fica distribuído para os próximos dias sem culpa."
+                };
+            }
+            if (level <= 45) {
+                return {
+                    label: "BAIXA",
+                    maxActions: 4,
+                    maxCost: 7,
+                    preferHardFirst: false,
+                    allowHard: false,
+                    guidance: "Dia mais leve: foque em tarefas rápidas e médias para manter o ritmo sem se esgotar."
+                };
+            }
+            if (level <= 70) {
+                return {
+                    label: "ESTÁVEL",
+                    maxActions: 7,
+                    maxCost: 13,
+                    preferHardFirst: false,
+                    allowHard: true,
+                    guidance: "Dia equilibrado: combina tarefas médias, leves e até 1 ou 2 desafios mais pesados."
+                };
+            }
+            if (level <= 85) {
+                return {
+                    label: "ALTA",
+                    maxActions: 9,
+                    maxCost: 18,
+                    preferHardFirst: true,
+                    allowHard: true,
+                    guidance: "Boa energia! Ótimo momento para puxar primeiro as tarefas pesadas e avançar bem nos projetos."
+                };
+            }
+            return {
+                label: "TURBO",
+                maxActions: 12,
+                maxCost: 25,
+                preferHardFirst: true,
+                allowHard: true,
+                guidance: "Bateria cheia! Priorizando o trabalho mais difícil primeiro para limpar o backlog com força total."
+            };
+        }
+
+        function collectPendingEnergyTasks() {
+            const tasks = [];
+
+            // 1) Post-its pendentes do Kanban
+            (state.kanban || []).forEach(k => {
+                if (k.status === "done") return;
+                const diff = DIFFICULTY_META[k.difficulty] ? k.difficulty : "medium";
+                tasks.push({
+                    source: "kanban",
+                    id: k.id,
+                    parentId: "",
+                    code: k.code || "POST-IT",
+                    title: k.title || "Sem título",
+                    tag: k.tag || (k.status === "doing" ? "Em Andamento" : "Kanban"),
+                    isDoing: k.status === "doing",
+                    priorityRank: k.status === "doing" ? 0 : 1,
+                    difficulty: diff,
+                    cost: DIFFICULTY_META[diff].cost,
+                    mins: DIFFICULTY_META[diff].mins
+                });
+            });
+
+            // 2) Features pendentes de Projetos Ativos
+            (state.projects || []).forEach(p => {
+                if (p.status === "Concluído" || p.status === "Em Pausa") return;
+                (p.features || []).forEach(f => {
+                    if (f.done) return;
+                    const diff = DIFFICULTY_META[f.difficulty] ? f.difficulty : "medium";
+                    const pRank = f.priority === "Alta" ? 0 : f.priority === "Média" ? 1 : 2;
+                    tasks.push({
+                        source: "project",
+                        id: f.id,
+                        parentId: p.id,
+                        code: p.name,
+                        color: p.color,
+                        title: f.title,
+                        tag: f.priority || "Média",
+                        isDoing: false,
+                        priorityRank: pRank,
+                        difficulty: diff,
+                        cost: DIFFICULTY_META[diff].cost,
+                        mins: DIFFICULTY_META[diff].mins
+                    });
+                });
+            });
+
+            return tasks;
+        }
+
+        function buildEnergyPlan(level) {
+            const profile = getEnergyProfile(level);
+            let pool = collectPendingEnergyTasks();
+            if (energySourceFilter === "kanban") pool = pool.filter(t => t.source === "kanban");
+            if (energySourceFilter === "projects") pool = pool.filter(t => t.source === "project");
+
+            const diffOrderLow = { easy: 0, medium: 1, hard: 2 };
+            const diffOrderHigh = { hard: 0, medium: 1, easy: 2 };
+
+            const sorted = [...pool].sort((a, b) => {
+                if (a.isDoing !== b.isDoing) return a.isDoing ? -1 : 1;
+                if (profile.preferHardFirst) {
+                    const dCmp = diffOrderHigh[a.difficulty] - diffOrderHigh[b.difficulty];
+                    if (dCmp !== 0) return dCmp;
+                    return a.priorityRank - b.priorityRank;
+                } else {
+                    const dCmp = diffOrderLow[a.difficulty] - diffOrderLow[b.difficulty];
+                    if (dCmp !== 0) return dCmp;
+                    return a.priorityRank - b.priorityRank;
+                }
+            });
+
+            const todayTasks = [];
+            const overflowTasks = [];
+            let usedCost = 0;
+
+            for (const task of sorted) {
+                const blockedHard = !profile.allowHard && task.difficulty === "hard" && sorted.some(x => x.difficulty !== "hard");
+                if (!blockedHard && todayTasks.length < profile.maxActions && (usedCost + task.cost <= profile.maxCost || todayTasks.length === 0)) {
+                    todayTasks.push(task);
+                    usedCost += task.cost;
+                } else {
+                    overflowTasks.push(task);
+                }
+            }
+
+            return { profile, todayTasks, overflowTasks, totalPending: pool.length };
+        }
+
+        function renderEnergy() {
+            const todayKey = formatDateKey(new Date());
+            if (!state.energy) state.energy = { level: 60, confirmedAt: 0, lastDate: todayKey };
+            if (state.energy.lastDate !== todayKey) {
+                state.energy.lastDate = todayKey;
+                state.energy.confirmedAt = 0;
+            }
+
+            const level = state.energy.level;
+            const { profile, todayTasks, overflowTasks } = buildEnergyPlan(level);
+
+            // Gauge SVG (comprimento aproximado do arco = 344)
+            const arc = document.getElementById("energyGaugeArc");
+            if (arc) {
+                const totalLen = 344;
+                const offset = totalLen - (totalLen * (level / 100));
+                arc.style.strokeDashoffset = String(offset.toFixed(1));
+            }
+            const pctText = document.getElementById("energyPercentText");
+            const lblText = document.getElementById("energyStateLabel");
+            const slider = document.getElementById("energySlider");
+            const guidance = document.getElementById("energyGuidanceText");
+            const confBadge = document.getElementById("energyConfirmedBadge");
+
+            if (pctText) pctText.textContent = `${level}%`;
+            if (lblText) lblText.textContent = profile.label;
+            if (slider) slider.value = level;
+            if (guidance) guidance.textContent = profile.guidance;
+            if (confBadge) {
+                if (state.energy.confirmedAt > 0) {
+                    confBadge.classList.remove("hidden");
+                    confBadge.textContent = `✓ Confirmado ${formatTimeHHMM(state.energy.confirmedAt).slice(0, 5)}`;
+                } else {
+                    confBadge.classList.add("hidden");
+                }
+            }
+
+            document.querySelectorAll(".energy-preset-btn").forEach(btn => {
+                const val = parseInt(btn.getAttribute("data-preset"), 10);
+                btn.className = val === level
+                    ? "energy-preset-btn btn-primary py-1.5 text-[11px] font-bold"
+                    : "energy-preset-btn btn-secondary py-1.5 text-[11px] font-semibold";
+            });
+
+            // Gráfico da Semana (7 dias em pontinhos luminosos)
+            const weekGrid = document.getElementById("energyWeekGrid");
+            const weekSub = document.getElementById("energyWeekSubtitle");
+            if (weekGrid) {
+                const dayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+                const todayIdx = new Date().getDay();
+                const dailyCap = 6;
+                let remaining = overflowTasks.length;
+
+                const cols = [];
+                for (let i = 0; i < 7; i++) {
+                    const isToday = i === 0;
+                    const count = isToday ? todayTasks.length : Math.min(dailyCap, remaining);
+                    if (!isToday) remaining = Math.max(0, remaining - count);
+                    const label = isToday ? "Hoje" : dayNames[(todayIdx + i) % 7];
+                    cols.push({ label, count, isToday });
+                }
+
+                if (weekSub) {
+                    weekSub.textContent = `Em ${level}%: ${todayTasks.length} ação(ões) hoje • ${overflowTasks.length} distribuída(s) na semana`;
+                }
+
+                weekGrid.innerHTML = cols.map(c => {
+                    const visibleDots = Math.min(12, c.count);
+                    const dotsHtml = Array.from({ length: visibleDots }).map(() =>
+                        `<span class="energy-dot ${c.isToday ? "energy-dot-today" : "energy-dot-spill"}"></span>`
+                    ).join("");
+
+                    return `
+                        <div class="flex flex-col items-center gap-1.5">
+                            <span class="text-[10px] font-bold ${c.isToday ? "theme-accent-text" : "theme-muted"}">${c.label}</span>
+                            <div class="w-full h-28 theme-sub-card p-1.5 flex flex-wrap-reverse content-start justify-center gap-1 overflow-hidden" style="${c.isToday ? "border-color: var(--accent);" : ""}">
+                                ${dotsHtml || `<span class="text-[10px] theme-muted opacity-40 self-center">–</span>`}
+                            </div>
+                            <span class="mono text-[10px] ${c.isToday ? "theme-text font-bold" : "theme-muted"}">${c.count}</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            // Resumo da coluna direita
+            const easyCnt = todayTasks.filter(t => t.difficulty === "easy").length;
+            const medCnt = todayTasks.filter(t => t.difficulty === "medium").length;
+            const hardCnt = todayTasks.filter(t => t.difficulty === "hard").length;
+            const totalMins = todayTasks.reduce((acc, t) => acc + t.mins, 0);
+
+            const titleEl = document.getElementById("energyPlanTitle");
+            const breakEl = document.getElementById("energyPlanBreakdown");
+            const timeEl = document.getElementById("energyTimeEstimate");
+            const clockEl = document.getElementById("energyFinishClock");
+
+            if (titleEl) titleEl.textContent = `${todayTasks.length} ação(ões) recomendadas em ${level}%`;
+            if (breakEl) breakEl.textContent = `${easyCnt} leve(s) • ${medCnt} média(s) • ${hardCnt} pesada(s)`;
+            if (timeEl) {
+                const hrs = Math.floor(totalMins / 60);
+                const mins = totalMins % 60;
+                timeEl.textContent = hrs > 0 ? `~${hrs}h ${mins}m` : `~${mins} min`;
+            }
+            if (clockEl) {
+                if (totalMins > 0) {
+                    const finish = new Date(Date.now() + totalMins * 60000);
+                    clockEl.textContent = `termina por volta das ${finish.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+                } else {
+                    clockEl.textContent = "dia livre!";
+                }
+            }
+
+            // Filtros de origem
+            const srcFilters = document.getElementById("energySourceFilters");
+            if (srcFilters) {
+                const opts = [
+                    { id: "all", label: "Tudo" },
+                    { id: "kanban", label: "Só Kanban" },
+                    { id: "projects", label: "Só Projetos" }
+                ];
+                srcFilters.innerHTML = opts.map(o => `
+                    <button onclick="app.setEnergySourceFilter('${o.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${energySourceFilter === o.id ? "btn-primary" : "btn-secondary"}">${o.label}</button>
+                `).join("");
+            }
+
+            // Lista de ações de hoje
+            const listEl = document.getElementById("energyActionsList");
+            if (listEl) {
+                if (todayTasks.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="theme-sub-card p-6 text-center space-y-1">
+                            <div class="text-2xl">✨</div>
+                            <div class="font-semibold theme-text text-sm">Nenhuma tarefa pendente!</div>
+                            <div class="text-xs theme-muted">Adicione Post-its no Kanban ou features nos Projetos Ativos para montar seu dia.</div>
+                        </div>
+                    `;
+                } else {
+                    let cursorTime = Date.now();
+                    listEl.innerHTML = todayTasks.map(t => {
+                        const slotStr = new Date(cursorTime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                        cursorTime += t.mins * 60000;
+                        const dMeta = DIFFICULTY_META[t.difficulty] || DIFFICULTY_META.medium;
+                        const srcBadge = t.source === "kanban"
+                            ? `<span class="tag-pill mono text-[10px] font-bold px-2 py-0.5 rounded-full">${esc(t.code)}</span>`
+                            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border theme-border" style="border-left: 3px solid ${esc(t.color || "#7852ee")};">${esc(t.code)}</span>`;
+
+                        return `
+                            <div class="theme-sub-card p-3 flex items-center gap-3 theme-hover transition-colors">
+                                <button onclick="app.completeTaskFromEnergy('${t.source}', '${t.id}', '${t.parentId}')" class="w-5 h-5 rounded-full border-2 theme-border-strong flex items-center justify-center hover:border-emerald-400 hover:text-emerald-400 transition-colors shrink-0 text-[10px]" title="Marcar como concluída">✓</button>
+                                <span class="mono text-[11px] theme-muted shrink-0 hidden sm:inline">${slotStr}</span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+                                        ${srcBadge}
+                                        <button onclick="app.cycleTaskDifficulty('${t.source}', '${t.id}', '${t.parentId}')" class="${dMeta.cls} text-[10px] font-bold px-2 py-0.5 rounded-full" title="Clique para alternar dificuldade">${dMeta.short}</button>
+                                        <span class="text-[10px] mono theme-muted">~${t.mins}m</span>
+                                    </div>
+                                    <div class="text-xs sm:text-sm font-semibold theme-text break-words leading-snug">${esc(t.title)}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+                }
+            }
+
+            const overEl = document.getElementById("energyOverflowNote");
+            if (overEl) {
+                overEl.textContent = overflowTasks.length > 0
+                    ? `+ ${overflowTasks.length} tarefa(s) ficam para os próximos dias (veja Sua Semana)`
+                    : "Todas as tarefas pendentes cabem na sua energia de hoje!";
+            }
+        }
+
         function buildFirestoreRulesText(key) {
-            return `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /hubs/{chaveSecreta} {\n      allow get, create, update: if chaveSecreta == "${key}"\n                                 || chaveSecreta == "${key}_backup";\n      allow list, delete: if false;\n    }\n  }\n}`;
+            const safeKey = String(key || DEFAULT_SYNC_KEY).replace(/"/g, '\\"');
+            return `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /hubs/{chaveSecreta} {\n      allow get, create, update: if chaveSecreta == "${safeKey}" || chaveSecreta == "${safeKey}_backup";\n      allow list, delete: if false;\n    }\n  }\n}`;
         }
 
         function renderCloudModalDetails() {
@@ -4992,6 +5529,7 @@
             renderNavigation();
             renderHeaderForModule();
             renderKanban();
+            renderEnergy();
             renderIdeas();
             renderLinks();
             renderLists();
@@ -5199,6 +5737,7 @@
                     document.getElementById("kdId").value = entry?.id || "";
                     document.getElementById("kdCode").value = entry?.code || "";
                     document.getElementById("kdStatus").value = entry?.status || "todo";
+                    document.getElementById("kdDifficulty").value = entry?.difficulty || "medium";
                     document.getElementById("kdTitle").value = entry?.title || "";
                     document.getElementById("kdTag").value = entry?.tag || "";
                     document.getElementById("kdDesc").value = entry?.desc || "";
@@ -5211,6 +5750,7 @@
                     document.getElementById("kmId").value = entry?.id || "";
                     document.getElementById("kmCode").value = entry?.code || "";
                     document.getElementById("kmStatus").value = entry?.status || "todo";
+                    document.getElementById("kmDifficulty").value = entry?.difficulty || "medium";
                     document.getElementById("kmTitle").value = entry?.title || "";
                     document.getElementById("kmTag").value = entry?.tag || "";
                     document.getElementById("kmDesc").value = entry?.desc || "";
@@ -5231,6 +5771,7 @@
                 const id = document.getElementById(`${p}Id`).value;
                 const code = document.getElementById(`${p}Code`).value.trim();
                 const status = document.getElementById(`${p}Status`).value;
+                const difficulty = document.getElementById(`${p}Difficulty`)?.value || "medium";
                 const title = document.getElementById(`${p}Title`).value.trim();
                 const tag = document.getElementById(`${p}Tag`).value.trim();
                 const desc = document.getElementById(`${p}Desc`).value.trim();
@@ -5239,20 +5780,21 @@
                 if (id) {
                     const idx = state.kanban.findIndex(k => k.id === id);
                     if (idx !== -1) {
-                        state.kanban[idx] = { ...state.kanban[idx], code, status, title, tag, desc, timestamp: Date.now() };
+                        state.kanban[idx] = { ...state.kanban[idx], code, status, difficulty, title, tag, desc, timestamp: Date.now() };
                     }
                 } else {
                     const cw = document.getElementById("kanbanCanvasWrapper");
                     const posX = cw ? Math.max(40, Math.round((cw.scrollLeft + 120) / currentZoom)) : 80;
                     const posY = cw ? Math.max(40, Math.round((cw.scrollTop + 90) / currentZoom)) : 80;
                     state.kanban.push({
-                        id: uid(), code, status, title, tag, desc,
+                        id: uid(), code, status, difficulty, title, tag, desc,
                         timestamp: Date.now(), x: posX, y: posY, links: []
                     });
                 }
 
                 commitUserMutation(id ? "Editar Post-it" : "Novo Post-it");
                 renderKanban();
+                renderEnergy();
                 window.app.closeKanbanForm();
                 showToast(id ? "Post-it atualizado!" : "Post-it salvo!", "success");
             },
@@ -5606,10 +6148,12 @@
                 const proj = state.projects.find(p => p.id === activeProjectId);
                 const title = document.getElementById("newFeatTitleInput").value.trim();
                 const priority = document.getElementById("newFeatPriorityInput").value;
+                const difficulty = document.getElementById("newFeatDiffInput")?.value || "medium";
                 if (!proj || !title) return;
-                proj.features.push({ id: uid(), title, priority, done: false });
+                proj.features.push({ id: uid(), title, priority, difficulty, done: false });
                 commitUserMutation("Nova feature de projeto");
                 renderProjects();
+                renderEnergy();
             },
             toggleProjectFeature: (featId) => {
                 const proj = state.projects.find(p => p.id === activeProjectId);
@@ -5675,17 +6219,19 @@
             saveRtdbConfig: (e) => {
                 e.preventDefault();
                 state.rtdbConfig = {
-                    databaseURL: document.getElementById("rtdbUrlInput").value.trim(),
+                    databaseURL: document.getElementById("rtdbUrlInput").value.trim() || DEFAULT_RTDB_URL,
                     uid: document.getElementById("rtdbUidInput").value.trim() || "jp",
                     showAllSessions: document.getElementById("rtdbShowAllInput").checked,
                     listenDialCmd: document.getElementById("rtdbListenCmdInput").checked
                 };
-                commitUserMutation("Configurar Ponte RTDB");
+                savePermanentRtdbLocal(state.rtdbConfig);
+                commitUserMutation("Configurar Ponte RTDB Permanente");
                 document.getElementById("rtdbBridgeModal").classList.add("hidden");
                 connectArquivistaRtdb(true);
             },
             disconnectRtdb: () => {
                 state.rtdbConfig.databaseURL = "";
+                savePermanentRtdbLocal(state.rtdbConfig);
                 commitUserMutation("Desconectar Ponte RTDB");
                 document.getElementById("rtdbBridgeModal").classList.add("hidden");
                 connectArquivistaRtdb(false);
@@ -5961,9 +6507,10 @@
 
             // --- Módulo 9: Pomodoro ---
             setPomoMode: (mode) => {
+                if (!["work", "short", "long"].includes(mode)) return;
                 pausePomodoroTimer();
                 pomoMode = mode;
-                pomoTotalSec = getPomoDurationSec(mode);
+                pomoTotalSec = getPomoDurationSec(pomoMode);
                 pomoRemainingSec = pomoTotalSec;
                 renderPomodoro();
             },
@@ -5978,44 +6525,111 @@
                 renderPomodoro();
             },
             skipPomodoroPhase: () => {
-                pausePomodoroTimer();
-                pomoMode = pomoMode === "work" ? "short" : "work";
-                pomoTotalSec = getPomoDurationSec(pomoMode);
-                pomoRemainingSec = pomoTotalSec;
-                renderPomodoro();
+                handlePomodoroComplete();
             },
             setPomoLinkedTask: (taskId) => {
-                state.pomodoro.linkedTaskId = taskId;
-                commitUserMutation("Vincular tarefa Pomodoro");
+                state.pomodoro.linkedTaskId = taskId || "";
+                commitUserMutation("Vincular tarefa ao Pomodoro");
+                renderPomodoro();
             },
             completePomoLinkedTask: () => {
-                const tid = state.pomodoro.linkedTaskId;
-                if (!tid) {
-                    showToast("Selecione um Post-it do Kanban primeiro.", "warn");
+                const taskId = state.pomodoro?.linkedTaskId;
+                if (!taskId) {
+                    showToast("Selecione um Post-it primeiro.", "warn");
                     return;
                 }
-                const card = state.kanban.find(k => k.id === tid);
-                if (card) {
-                    card.status = "done";
-                    state.pomodoro.linkedTaskId = "";
-                    commitUserMutation("Concluir Post-it via Pomodoro");
-                    renderKanban();
-                    renderPomodoro();
-                    showToast(`Post-it ${card.code} marcado como Concluído!`, "success");
-                }
+                const card = state.kanban.find(k => k.id === taskId);
+                if (!card) return;
+                card.status = "done";
+                state.pomodoro.linkedTaskId = "";
+                commitUserMutation("Concluir Post-it pelo Pomodoro");
+                renderKanban();
+                renderEnergy();
+                renderPomodoro();
+                showToast(`Post-it ${card.code} marcado como Concluído!`, "success");
             },
             updatePomoConfig: () => {
-                state.pomodoro.workMin = Math.max(1, parseInt(document.getElementById("pomoCfgWork").value, 10) || 25);
-                state.pomodoro.shortMin = Math.max(1, parseInt(document.getElementById("pomoCfgShort").value, 10) || 5);
-                state.pomodoro.longMin = Math.max(1, parseInt(document.getElementById("pomoCfgLong").value, 10) || 15);
-                state.pomodoro.sound = document.getElementById("pomoCfgSound").checked;
-                state.pomodoro.autoStart = document.getElementById("pomoCfgAuto").checked;
+                const w = Math.max(1, Math.min(120, parseInt(document.getElementById("pomoCfgWork")?.value, 10) || 25));
+                const s = Math.max(1, Math.min(60, parseInt(document.getElementById("pomoCfgShort")?.value, 10) || 5));
+                const l = Math.max(1, Math.min(60, parseInt(document.getElementById("pomoCfgLong")?.value, 10) || 15));
+                const snd = document.getElementById("pomoCfgSound")?.checked !== false;
+                const auto = Boolean(document.getElementById("pomoCfgAuto")?.checked);
+
+                state.pomodoro.workMin = w;
+                state.pomodoro.shortMin = s;
+                state.pomodoro.longMin = l;
+                state.pomodoro.sound = snd;
+                state.pomodoro.autoStart = auto;
+
                 if (!pomoRunning) {
                     pomoTotalSec = getPomoDurationSec(pomoMode);
                     pomoRemainingSec = pomoTotalSec;
                 }
                 commitUserMutation("Configurar Pomodoro");
                 renderPomodoro();
+            },
+
+            // --- Módulo 11: Energia & Dificuldade ---
+            setEnergyLevel: (val, persist = true) => {
+                const lvl = Math.max(10, Math.min(100, parseInt(val, 10) || 60));
+                if (!state.energy) state.energy = { level: lvl, confirmedAt: 0, lastDate: formatDateKey(new Date()) };
+                state.energy.level = lvl;
+                state.energy.lastDate = formatDateKey(new Date());
+                renderEnergy();
+                if (persist) commitUserMutation("Ajustar energia do dia");
+            },
+            setEnergySourceFilter: (src) => {
+                energySourceFilter = src;
+                renderEnergy();
+            },
+            confirmEnergyPlan: () => {
+                if (!state.energy) state.energy = { level: 60, confirmedAt: 0, lastDate: formatDateKey(new Date()) };
+                state.energy.confirmedAt = Date.now();
+                state.energy.lastDate = formatDateKey(new Date());
+                commitUserMutation("Confirmar plano de energia");
+                renderEnergy();
+                showToast(`Plano de hoje confirmado em ${state.energy.level}% de energia!`, "success");
+            },
+            cycleTaskDifficulty: (source, itemId, parentId = "") => {
+                const order = ["easy", "medium", "hard"];
+                if (source === "kanban") {
+                    const card = state.kanban.find(k => k.id === itemId);
+                    if (!card) return;
+                    const idx = order.indexOf(card.difficulty || "medium");
+                    card.difficulty = order[(idx + 1) % order.length];
+                    commitUserMutation("Alterar dificuldade Post-it");
+                    renderKanban();
+                    renderEnergy();
+                } else if (source === "project") {
+                    const proj = state.projects.find(p => p.id === parentId);
+                    const feat = proj?.features.find(f => f.id === itemId);
+                    if (!feat) return;
+                    const idx = order.indexOf(feat.difficulty || "medium");
+                    feat.difficulty = order[(idx + 1) % order.length];
+                    commitUserMutation("Alterar dificuldade Feature");
+                    renderProjects();
+                    renderEnergy();
+                }
+            },
+            completeTaskFromEnergy: (source, itemId, parentId = "") => {
+                if (source === "kanban") {
+                    const card = state.kanban.find(k => k.id === itemId);
+                    if (!card) return;
+                    card.status = "done";
+                    commitUserMutation("Concluir Post-it pela Energia");
+                    renderKanban();
+                    renderEnergy();
+                    showToast(`Post-it ${card.code} concluído!`, "success");
+                } else if (source === "project") {
+                    const proj = state.projects.find(p => p.id === parentId);
+                    const feat = proj?.features.find(f => f.id === itemId);
+                    if (!feat) return;
+                    feat.done = true;
+                    commitUserMutation("Concluir Feature pela Energia");
+                    renderProjects();
+                    renderEnergy();
+                    showToast(`Feature "${feat.title}" concluída!`, "success");
+                }
             },
 
             // --- Módulo 10: Notas de Voz ---
