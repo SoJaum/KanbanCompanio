@@ -18,10 +18,10 @@
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- Fontes Google para os 12 temas: Inter, JetBrains Mono, Cinzel, Crimson Pro, Space Grotesk e VT323 -->
+    <!-- Fontes Google para os temas: Inter, JetBrains Mono, Cinzel, Crimson Pro, Space Grotesk, VT323 e Fredoka (Club Penguin) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
 
     <style>
         /* =========================================================
@@ -729,6 +729,41 @@
             --status-done: #4ade80;
         }
 
+        [data-theme="clubpenguin"] {
+            color-scheme: light;
+            --bg-base: #d8f1ff;
+            --bg-panel: #ffffff;
+            --bg-panel-alt: #edf8ff;
+            --bg-input: #f2faff;
+            --bg-hover: #c9ebff;
+            --border-color: #6bc4f7;
+            --border-strong: #0077cc;
+            --text-main: #0c2d4d;
+            --text-muted: #366a94;
+            --accent: #0088e8;
+            --accent-hover: #006cc0;
+            --accent-text: #006fc9;
+            --accent-contrast: #ffffff;
+            --dot-color: rgba(0, 136, 232, 0.22);
+            --font-body: 'Fredoka', 'Inter', sans-serif;
+            --font-heading: 'Fredoka', 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --radius-card: 18px;
+            --radius-btn: 14px;
+            --radius-input: 12px;
+            --border-width: 2px;
+            --border-style: solid;
+            --card-shadow: 0 4px 0 rgba(0, 119, 204, 0.22), 0 8px 20px rgba(0, 119, 204, 0.12);
+            --btn-shadow: 0 3px 0 #005aa3;
+            --shadow-soft: 0 4px 0 rgba(0, 119, 204, 0.22);
+            --shadow-strong: 0 18px 40px rgba(12, 45, 77, 0.25);
+            --overlay-bg: rgba(12, 45, 77, 0.45);
+            --danger: #e11d48;
+            --status-todo: #38bdf8;
+            --status-doing: #f59e0b;
+            --status-done: #10b981;
+        }
+
         /* =========================================================
            ESTILOS GLOBAIS E CLASSES SEMÂNTICAS ADAPTATIVAS
            ========================================================= */
@@ -824,6 +859,50 @@
         }
         [data-theme="crt"] #crtScanlinesOverlay {
             display: block;
+        }
+
+        /* Neve suave caindo no tema Club Penguin */
+        @keyframes cpSnowfall {
+            0% { background-position: 0px 0px, 40px 60px; }
+            100% { background-position: 120px 360px, -80px 360px; }
+        }
+        #cpSnowOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9998;
+            background-image:
+                radial-gradient(circle, rgba(255, 255, 255, 0.85) 2.2px, transparent 2.8px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.65) 1.5px, transparent 2.2px);
+            background-size: 160px 160px, 110px 110px;
+            animation: cpSnowfall 14s linear infinite;
+            opacity: 0.65;
+        }
+        [data-theme="clubpenguin"] #cpSnowOverlay {
+            display: block;
+        }
+
+        [data-theme="clubpenguin"] .btn-primary {
+            background: linear-gradient(180deg, #35b8ff 0%, #0088e8 55%, #006cc0 100%);
+            border-color: #005aa3;
+            font-weight: 600;
+        }
+        [data-theme="clubpenguin"] .btn-primary:hover {
+            background: linear-gradient(180deg, #52c4ff 0%, #0095f6 55%, #0077cc 100%);
+        }
+        [data-theme="clubpenguin"] .btn-primary:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #005aa3;
+        }
+        [data-theme="clubpenguin"] .btn-secondary {
+            background: linear-gradient(180deg, #ffffff 0%, #e5f5ff 100%);
+            border-color: #6bc4f7;
+            box-shadow: 0 2px 0 rgba(0, 119, 204, 0.18);
+        }
+        [data-theme="clubpenguin"] .btn-secondary:hover {
+            background: linear-gradient(180deg, #ffffff 0%, #d2eeff 100%);
+            border-color: #0088e8;
         }
 
         /* Scrollbars suaves */
@@ -965,15 +1044,15 @@
         .badge-sky     { background-color: color-mix(in srgb, #0ea5e9 16%, transparent); color: #0369a1; border: 1px solid color-mix(in srgb, #0ea5e9 40%, transparent); }
         .badge-ongoing { background-color: color-mix(in srgb, #a855f7 18%, transparent); color: #7e22ce; border: 1px solid color-mix(in srgb, #a855f7 48%, transparent); }
 
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-tiktok  { color: #22d3ee; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-insta   { color: #f472b6; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-yt      { color: #f87171; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-x       { color: #38bdf8; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-emerald { color: #34d399; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-amber   { color: #fbbf24; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-red     { color: #f87171; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-sky     { color: #38bdf8; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .badge-ongoing { color: #d8b4fe; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-tiktok  { color: #22d3ee; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-insta   { color: #f472b6; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-yt      { color: #f87171; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-x       { color: #38bdf8; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-emerald { color: #34d399; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-amber   { color: #fbbf24; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-red     { color: #f87171; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-sky     { color: #38bdf8; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .badge-ongoing { color: #d8b4fe; }
 
         /* E-Ink: preto e branco puro sem cores */
         [data-theme="eink"] .badge-tiktok,
@@ -997,9 +1076,9 @@
         .diff-medium { background-color: color-mix(in srgb, #f59e0b 16%, transparent); color: #b45309; border: 1px solid color-mix(in srgb, #f59e0b 42%, transparent); }
         .diff-hard   { background-color: color-mix(in srgb, #ef4444 16%, transparent); color: #b91c1c; border: 1px solid color-mix(in srgb, #ef4444 42%, transparent); }
 
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .diff-easy   { color: #34d399; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .diff-medium { color: #fbbf24; }
-        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]) .diff-hard   { color: #f87171; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .diff-easy   { color: #34d399; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .diff-medium { color: #fbbf24; }
+        :root:not([data-theme="claro"]):not([data-theme="grimorio"]):not([data-theme="brutalista"]):not([data-theme="eink"]):not([data-theme="clubpenguin"]) .diff-hard   { color: #f87171; }
 
         [data-theme="eink"] .diff-easy,
         [data-theme="eink"] .diff-medium,
@@ -1129,6 +1208,16 @@
             background-size: 32px 32px;
         }
 
+        [data-theme="clubpenguin"] .bg-dots {
+            background-color: #d8f1ff;
+            background-image:
+                radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.78) 0%, transparent 45%),
+                radial-gradient(circle, rgba(255, 255, 255, 0.9) 2px, transparent 2.5px),
+                radial-gradient(circle, rgba(0, 136, 232, 0.16) 1.5px, transparent 1.5px);
+            background-size: 100% 100%, 48px 48px, 24px 24px;
+            background-position: 0 0, 12px 12px, 0 0;
+        }
+
         #canvas-container {
             transform-origin: 0 0;
             transition: transform 0.08s ease-out;
@@ -1185,6 +1274,8 @@
 
     <!-- Overlay de Scanlines exclusivo do tema Terminal CRT -->
     <div id="crtScanlinesOverlay" aria-hidden="true"></div>
+    <!-- Overlay de Neve suave exclusivo do tema Club Penguin -->
+    <div id="cpSnowOverlay" aria-hidden="true"></div>
 
     <!-- =========================================================
          BARRA LATERAL ESQUERDA (DESKTOP)
@@ -1210,7 +1301,7 @@
                     <span id="sidebarAccountAvatar" class="w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 border theme-border-strong theme-panel">⚡</span>
                     <div class="min-w-0 flex-1">
                         <div id="sidebarAccountName" class="text-xs font-bold theme-text truncate group-hover:underline">JP</div>
-                        <div id="sidebarAccountKey" class="text-[10px] mono theme-muted truncate">juba</div>
+                        <div id="sidebarAccountKey" class="text-[10px] mono theme-muted truncate">Jp</div>
                     </div>
                 </button>
                 <button onclick="app.logoutAccount()" class="btn-ghost px-2 py-1.5 text-xs shrink-0" title="Trocar de conta / Sair">
@@ -2037,7 +2128,7 @@
             <div class="space-y-1.5">
                 <label class="block text-xs font-semibold theme-muted">Chave Secreta desta Conta (Sync Key)</label>
                 <div class="flex gap-2">
-                    <input type="text" id="syncKeyInput" class="flex-1 input-themed px-3 py-2 text-xs mono" placeholder="Ex: juba">
+                    <input type="text" id="syncKeyInput" class="flex-1 input-themed px-3 py-2 text-xs mono" placeholder="Ex: Jp ou Juba">
                     <button onclick="app.changeSyncKey()" class="btn-primary px-4 py-2 text-xs font-bold shrink-0">Conectar</button>
                 </div>
             </div>
@@ -2432,7 +2523,7 @@
                     <input type="text" id="profNameInput" required placeholder="Ex: JP, Noiva..." class="w-full input-themed p-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-[11px] theme-muted mb-1">Chave na Nuvem (<span id="profSyncKeyHint" class="mono">juba</span>)</label>
+                    <label class="block text-[11px] theme-muted mb-1">Chave na Nuvem (<span id="profSyncKeyHint" class="mono">Jp</span>)</label>
                     <input type="text" id="profSyncKeyReadonly" readonly class="w-full input-themed p-2 text-xs mono opacity-75 cursor-not-allowed">
                 </div>
                 <div>
@@ -2621,12 +2712,12 @@
         const ACCOUNTS_STORAGE_KEY = "kanban_hub_accounts_v1";
         const ACTIVE_ACCOUNT_KEY = "kanban_hub_active_account_v1";
         const REMEMBER_ACCOUNT_KEY = "kanban_hub_remember_v1";
-        const DEFAULT_SYNC_KEY = "juba";
-        const DEFAULT_FIANCEE_SYNC_KEY = "noiva-hub-2026";
+        const DEFAULT_SYNC_KEY = "Jp";
+        const DEFAULT_FIANCEE_SYNC_KEY = "Juba";
         const DEFAULT_RTDB_URL = "https://arquivista-mobile-default-rtdb.firebaseio.com";
         const MAX_SNAPSHOTS = 8;
 
-        const ACCOUNT_AVATARS = ["⚡", "🌸", "🦊", "🎨", "📚", "🚀", "🌙", "☕", "🎮", "💼", "🌿", "✨"];
+        const ACCOUNT_AVATARS = ["⚡", "🐧", "🌸", "🦊", "🎨", "📚", "🚀", "🌙", "☕", "🎮", "💼", "🌿", "✨"];
 
         const DIFFICULTY_META = {
             easy:   { label: "Leve",   short: "🟢 Leve",   cls: "diff-easy",   cost: 1, mins: 15 },
@@ -2670,10 +2761,9 @@
         function sanitizeSyncKey(raw) {
             return String(raw || "")
                 .trim()
-                .toLowerCase()
                 .normalize("NFD")
                 .replace(/[\u0300-\u036f]/g, "")
-                .replace(/[^a-z0-9_-]+/g, "-")
+                .replace(/[^a-zA-Z0-9_-]+/g, "-")
                 .replace(/^-+|-+$/g, "");
         }
 
@@ -2682,7 +2772,7 @@
             const isGuestInvite = urlParams.has("novo") || urlParams.has("convidado");
 
             let legacySyncKey = (localStorage.getItem(SYNC_KEY_STORAGE) || DEFAULT_SYNC_KEY).trim() || DEFAULT_SYNC_KEY;
-            if (legacySyncKey === "meu-hub-2026") {
+            if (legacySyncKey === "meu-hub-2026" || legacySyncKey === "juba" || legacySyncKey === "jp") {
                 legacySyncKey = DEFAULT_SYNC_KEY;
                 try { localStorage.setItem(SYNC_KEY_STORAGE, DEFAULT_SYNC_KEY); } catch {}
             }
@@ -2695,16 +2785,28 @@
                         let migrated = false;
                         const normalized = parsed.map(a => {
                             const isJp = Boolean(a.isPrimaryJp || a.id === "acc_jp" || a.syncKey === DEFAULT_SYNC_KEY || a.syncKey === "meu-hub-2026");
-                            let key = (a.syncKey || DEFAULT_SYNC_KEY).trim();
-                            if (isJp && key === "meu-hub-2026") {
+                            const isFiancee = !isJp && (a.id === "acc_noiva" || a.syncKey === "noiva-hub-2026" || a.syncKey === "parceira-hub-2026");
+                            let key = (a.syncKey || (isJp ? DEFAULT_SYNC_KEY : DEFAULT_FIANCEE_SYNC_KEY)).trim();
+                            let name = a.name || (isJp ? "JP" : "Juba");
+                            let avatar = a.avatar || (isJp ? "⚡" : "🐧");
+
+                            if (isJp && (key === "meu-hub-2026" || key === "juba" || key === "jp")) {
                                 key = DEFAULT_SYNC_KEY;
+                                migrated = true;
+                            }
+                            if (isFiancee && (key === "noiva-hub-2026" || key === "parceira-hub-2026" || key === "juba")) {
+                                key = DEFAULT_FIANCEE_SYNC_KEY;
+                                migrated = true;
+                            }
+                            if (isFiancee && name === "Noiva") {
+                                name = "Juba";
                                 migrated = true;
                             }
                             return {
                                 id: a.id || uid(),
-                                name: a.name || "Usuário",
-                                avatar: a.avatar || "⚡",
-                                color: a.color || "#7852ee",
+                                name,
+                                avatar,
+                                color: a.color || (isJp ? "#7852ee" : "#0088e8"),
                                 syncKey: key,
                                 pin: String(a.pin || ""),
                                 isPrimaryJp: isJp
@@ -2733,10 +2835,10 @@
                 },
                 {
                     id: "acc_noiva",
-                    name: "Noiva",
-                    avatar: "🌸",
-                    color: "#ec4899",
-                    syncKey: legacySyncKey === DEFAULT_FIANCEE_SYNC_KEY ? "parceira-hub-2026" : DEFAULT_FIANCEE_SYNC_KEY,
+                    name: "Juba",
+                    avatar: "🐧",
+                    color: "#0088e8",
+                    syncKey: DEFAULT_FIANCEE_SYNC_KEY,
                     pin: "",
                     isPrimaryJp: false
                 }
@@ -2803,6 +2905,7 @@
 
         const THEMES = [
             { id: "obsidian",   name: "Obsidian",             tag: "Clássico",    desc: "Escuro roxo pontilhado",          bg: "#1e1e1e", panel: "#252525", accent: "#7852ee", text: "#e6e7eb", border: "1px solid #34343a", radius: "10px", shadow: "0 3px 10px rgba(0,0,0,0.3)", font: "'Inter', sans-serif", meta: "#1e1e1e" },
+            { id: "clubpenguin",name: "Club Penguin",         tag: "🐧 Ilha",     desc: "Neve, gelo azul & botões retrô",  bg: "#d8f1ff", panel: "#ffffff", accent: "#0088e8", text: "#0c2d4d", border: "2px solid #0077cc", radius: "16px", shadow: "0 4px 0 rgba(0,119,204,0.28)", font: "'Fredoka', sans-serif", meta: "#0088e8" },
             { id: "rpg",        name: "Mesa de RPG",          tag: "Fantasia",    desc: "Taverna escura, ouro & carmesim", bg: "#14100d", panel: "#1f1914", accent: "#b8292f", text: "#e0b45c", border: "2px ridge #c89b3c", radius: "6px",  shadow: "0 4px 12px rgba(0,0,0,0.6)", font: "'Cinzel', serif", meta: "#14100d" },
             { id: "scroll",     name: "Elder Scroll",         tag: "Rúnico",      desc: "Pedra escura & pergaminho ouro",  bg: "#121316", panel: "#1c1d21", accent: "#d4af37", text: "#f0d06b", border: "3px double #d4af37", radius: "2px", shadow: "0 4px 12px rgba(0,0,0,0.6)", font: "'Cinzel', serif", meta: "#121316" },
             { id: "subnautica", name: "Subnautica PDA",       tag: "Alterra",     desc: "Abismo oceânico & HUD ciano",     bg: "#041320", panel: "#082035", accent: "#00d9ff", text: "#5eeeff", border: "1px solid #00d9ff", radius: "12px", shadow: "0 0 12px rgba(0,217,255,0.3)", font: "'Space Grotesk', sans-serif", meta: "#041320" },
@@ -2874,9 +2977,9 @@
         function createDefaultSeedState(isPrimaryJp = true) {
             const todayKey = formatDateKey(new Date());
             if (!isPrimaryJp) {
-                // Seed limpo e independente para outras contas (sem dados de RPG/Arquivista/Godot)
+                // Seed limpo e independente para outras contas (com tema Club Penguin pronto)
                 return {
-                    theme: "obsidian",
+                    theme: "clubpenguin",
                     updatedAt: 0,
                     isDefaultSeed: true,
                     kanban: [
@@ -3434,19 +3537,7 @@
 
         function buildFirestoreRulesText(activeKey = syncKey) {
             const allowOthers = Boolean(document.getElementById("rulesAllowOthersToggle")?.checked);
-            if (allowOthers) {
-                return `rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /hubs/{chaveSecreta} {
-      allow get, create, update: if chaveSecreta.size() >= 4;
-      allow list, delete: if false;
-    }
-  }
-}`;
-            }
-
-            const allKeys = new Set();
+            const allKeys = new Set([DEFAULT_SYNC_KEY, DEFAULT_FIANCEE_SYNC_KEY]);
             accounts.forEach(a => {
                 if (a.syncKey) allKeys.add(a.syncKey.trim());
             });
@@ -3456,6 +3547,18 @@ service cloud.firestore {
             allKeys.forEach(k => {
                 allowedDocs.push(`"${k}"`, `"${k}_backup"`);
             });
+
+            if (allowOthers) {
+                return `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /hubs/{chaveSecreta} {
+      allow get, create, update: if chaveSecreta in [${allowedDocs.join(", ")}] || chaveSecreta.size() >= 4;
+      allow list, delete: if false;
+    }
+  }
+}`;
+            }
 
             return `rules_version = '2';
 service cloud.firestore {
@@ -5873,7 +5976,7 @@ service cloud.firestore {
             suggestSyncKeyFromName: (val) => {
                 const keyInp = document.getElementById("newAccKeyInput");
                 if (!keyInp || keyInp.dataset.manualEdited === "true") return;
-                const slug = sanitizeSyncKey(val);
+                const slug = sanitizeSyncKey(val).toLowerCase();
                 keyInp.value = slug ? `${slug}-hub-2026` : "";
             },
             createOrConnectAccount: (e) => {
