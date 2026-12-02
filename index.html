@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Kanban Companion Hub</title>
 
     <!-- =========================================================
@@ -1828,6 +1829,10 @@
                             <div>
                                 <div id="radioNowPlayingTitle" class="font-bold text-base sm:text-lg theme-text truncate">Selecione uma estação abaixo para sintonizar</div>
                                 <div id="radioStatusText" class="text-xs theme-muted mt-0.5">Pronto para tocar</div>
+                                <div id="radioDiagText" class="text-[10px] mono theme-muted opacity-75 mt-1 truncate"></div>
+                            </div>
+                            <div id="radioFileProtocolWarn" class="hidden badge-amber p-2.5 rounded-lg text-[11px] leading-snug">
+                                ⚠️ <strong>Arquivo local detectado (<span class="mono">file://</span>):</strong> o YouTube bloqueia o player quando o HTML é aberto direto do disco (Erro 153). Abra pelo link HTTPS do seu <strong>GitHub Pages</strong> ou por um servidor local (<span class="mono">localhost</span>).
                             </div>
 
                             <!-- Controles do Rádio -->
@@ -2321,15 +2326,15 @@
     <!-- =========================================================
          DOCK PERSISTENTE DO PLAYER YOUTUBE (RÁDIO EM LOOP)
          ========================================================= -->
-    <div id="ytRadioDock" class="fixed bottom-20 md:bottom-5 right-3 md:right-5 z-40 theme-panel border theme-border-strong rounded-xl theme-modal-shadow overflow-hidden transition-all duration-200" style="width: 320px; max-width: calc(100vw - 24px); opacity: 0.02; pointer-events: none; transform: translateY(16px);">
+    <div id="ytRadioDock" class="fixed bottom-20 md:bottom-5 right-3 md:right-5 z-40 theme-panel border theme-border-strong rounded-xl theme-modal-shadow overflow-hidden transition-all duration-200" style="width: 330px; max-width: calc(100vw - 24px); opacity: 0; pointer-events: none; transform: translateY(16px);">
         <div class="theme-panel-alt px-3 py-2 border-b theme-border flex items-center justify-between gap-1.5">
-            <span class="text-[11px] font-bold theme-accent-text truncate flex-1">📺 Player YouTube (Rádio)</span>
+            <span id="ytDockTitle" class="text-[11px] font-bold theme-accent-text truncate flex-1">📺 Player YouTube (Rádio)</span>
             <button onclick="app.openCurrentStationOnYouTube()" class="btn-ghost px-1.5 py-0.5 text-[11px] font-semibold" title="Abrir esta estação no YouTube">↗</button>
             <button onclick="app.reloadRadioPlayer()" class="btn-ghost px-1.5 py-0.5 text-[11px] font-semibold" title="Recarregar player">🔄</button>
-            <button onclick="app.toggleYtVideoDock(false)" class="btn-ghost px-2 py-0.5 text-xs font-bold" title="Minimizar (o áudio continua tocando)">—</button>
+            <button id="ytDockMinBtn" onclick="app.toggleYtVideoDock()" class="btn-ghost px-2 py-0.5 text-xs font-bold" title="Minimizar / Expandir (o áudio continua tocando)">—</button>
         </div>
-        <div id="yt-hub-radio-host" class="p-2 bg-black flex items-center justify-center min-h-[186px]">
-            <div id="yt-hub-radio-player"></div>
+        <div id="yt-hub-radio-host" class="bg-black flex items-center justify-center overflow-hidden transition-all duration-200" style="height: 186px; padding: 6px;">
+            <div id="yt-hub-radio-player" class="w-full h-full flex items-center justify-center text-[11px] text-zinc-400">Clique em ▶ Tocar ou escolha uma estação</div>
         </div>
     </div>
 
@@ -3856,7 +3861,15 @@
                 projects: rawProjects.map((p, i) => normalizeProjectItem(p, i)),
                 calendar: Array.isArray(raw.calendar) ? raw.calendar : base.calendar,
                 readings: rawReadings.map(r => normalizeReadingItem(r)),
-                radioStations: Array.isArray(raw.radioStations) && raw.radioStations.length > 0 ? raw.radioStations : base.radioStations,
+                radioStations: Array.isArray(raw.radioStations) && raw.radioStations.length > 0
+                    ? raw.radioStations.map(s => ({
+                        id: s.id || uid(),
+                        name: String(s.name || "Estação"),
+                        listId: extractYouTubePlaylistId(s.listId || s.url || "") || String(s.listId || "").trim(),
+                        genre: String(s.genre || ""),
+                        color: /^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color : "#7852ee"
+                    })).filter(s => s.listId)
+                    : base.radioStations,
                 pomodoro: {
                     workMin: Math.max(1, parseInt(rawPomo.workMin, 10) || 25),
                     shortMin: Math.max(1, parseInt(rawPomo.shortMin, 10) || 5),
@@ -5671,24 +5684,21 @@ service cloud.firestore {
         }
 
         // =========================================================
-        // 18. MÓDULO 8: RÁDIO YOUTUBE (PLAYLISTS & VÍDEOS EM LOOP)
+        // 18. MÓDULO 8: RÁDIO YOUTUBE (IFRAME DIRETO + API ATTACH)
         // =========================================================
         function extractYouTubePlaylistId(raw) {
             const str = String(raw || "").trim();
             if (!str) return "";
-            // Preserva formato interno vid:XXXXXXXXXXX ao editar estação existente
             const internalVid = str.match(/^vid:([a-zA-Z0-9_-]{11})$/);
             if (internalVid) return `vid:${internalVid[1]}`;
 
-            // Extrai vídeo se houver
             const vidMatch = str.match(/(?:[?&]v=|youtu\.be\/|\/live\/|\/shorts\/|\/embed\/)([a-zA-Z0-9_-]{11})/);
-            // Extrai playlist se houver
             const listMatch = str.match(/[?&]list=([a-zA-Z0-9_-]+)/);
 
             if (listMatch) {
                 const listId = listMatch[1];
-                // Mixes dinâmicos do YouTube (RD...) frequentemente falham em embeds externos; cai para o vídeo se existir
-                if (/^RD/i.test(listId) && vidMatch) {
+                // Mixes dinâmicos (RD...) ou Assistir Mais Tarde (WL) não funcionam em embeds externos
+                if (/^(RD|WL)/i.test(listId) && vidMatch) {
                     return `vid:${vidMatch[1]}`;
                 }
                 return listId;
@@ -5705,46 +5715,33 @@ service cloud.firestore {
             return `https://www.youtube.com/playlist?list=${listId}`;
         }
 
-        function hardenYtIframeAttributes() {
+        function getSafeHttpOrigin() {
             try {
-                const iframe = ytRadioPlayer?.getIframe?.() || document.querySelector("#yt-hub-radio-host iframe");
-                if (!iframe) return;
-                iframe.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
-                iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+                if (location.origin && location.origin !== "null" && /^https?:\/\//i.test(location.origin)) {
+                    return location.origin;
+                }
             } catch {}
+            return "";
         }
 
-        function mountDirectEmbedFallback(listId, autoplay = true) {
-            const host = document.getElementById("yt-hub-radio-host");
-            if (!host || !listId) return;
-            ytRadioPlayer = null;
-            ytRadioReady = false;
-            loadedRadioListId = listId;
-
-            const originParam = location.protocol.startsWith("http") ? `&origin=${encodeURIComponent(location.origin)}` : "";
-            let src = "";
+        function buildYouTubeEmbedUrl(listId, autoplay = true) {
+            const safeOrigin = getSafeHttpOrigin();
+            const originParam = safeOrigin ? `&origin=${encodeURIComponent(safeOrigin)}` : "";
+            const auto = autoplay ? 1 : 0;
             if (listId.startsWith("vid:")) {
                 const vid = listId.slice(4);
-                src = `https://www.youtube.com/embed/${vid}?autoplay=${autoplay ? 1 : 0}&loop=1&playlist=${vid}&playsinline=1&rel=0&enablejsapi=1${originParam}`;
-            } else {
-                src = `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}&autoplay=${autoplay ? 1 : 0}&loop=1&playsinline=1&rel=0&enablejsapi=1${originParam}`;
+                return `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=${auto}&loop=1&playlist=${encodeURIComponent(vid)}&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${originParam}`;
             }
-
-            host.innerHTML = `<iframe width="300" height="170" src="${src}" title="Rádio YouTube" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="border-radius:8px; width:100%; height:170px;"></iframe>`;
-            window.app.toggleYtVideoDock(true);
-            radioBuffering = false;
-            radioStatusMsg = "Modo Player Direto ativo — dê play no vídeo acima se o navegador pausar.";
-            updateRadioUI();
+            return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}&autoplay=${auto}&loop=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${originParam}`;
         }
 
         function ensureYouTubeApi() {
             if (location.protocol === "file:") {
-                radioStatusMsg = "Abra via HTTPS (GitHub Pages / localhost) para o player do YouTube funcionar.";
                 updateRadioUI();
                 return;
             }
             if (window.YT && window.YT.Player) {
-                initYtRadioPlayer();
+                attachYtApiToCurrentIframe();
                 return;
             }
             if (ytApiLoading) return;
@@ -5753,9 +5750,10 @@ service cloud.firestore {
 
             const prevReady = window.onYouTubeIframeAPIReady;
             window.onYouTubeIframeAPIReady = () => {
+                ytApiLoading = false;
                 if (ytApiTimeout) { clearTimeout(ytApiTimeout); ytApiTimeout = null; }
                 if (typeof prevReady === "function") { try { prevReady(); } catch {} }
-                initYtRadioPlayer();
+                attachYtApiToCurrentIframe();
             };
 
             const existingScript = document.querySelector('script[src*="youtube.com/iframe_api"]');
@@ -5766,25 +5764,11 @@ service cloud.firestore {
                 tag.onerror = () => {
                     ytApiLoading = false;
                     radioApiFailed = true;
-                    radioStatusMsg = "API do YouTube bloqueada — usando player direto.";
-                    if (pendingRadioLoad) {
-                        const { listId, autoplay } = pendingRadioLoad;
-                        pendingRadioLoad = null;
-                        mountDirectEmbedFallback(listId, autoplay);
-                    }
+                    radioStatusMsg = "API JS indisponível — use os controles diretamente no Player YT.";
                     updateRadioUI();
                 };
                 document.head.appendChild(tag);
             }
-
-            if (ytApiTimeout) clearTimeout(ytApiTimeout);
-            ytApiTimeout = setTimeout(() => {
-                if (!ytRadioReady && pendingRadioLoad) {
-                    const { listId, autoplay } = pendingRadioLoad;
-                    pendingRadioLoad = null;
-                    mountDirectEmbedFallback(listId, autoplay);
-                }
-            }, 6000);
         }
 
         function destroyYtRadioPlayer() {
@@ -5795,268 +5779,232 @@ service cloud.firestore {
             } catch {}
             ytRadioPlayer = null;
             ytRadioReady = false;
-            loadedRadioListId = "";
             radioIsPlaying = false;
             radioBuffering = false;
-            const host = document.getElementById("yt-hub-radio-host");
-            if (host) {
-                host.innerHTML = `<div id="yt-hub-radio-player"></div>`;
-            }
         }
 
-        function initYtRadioPlayer(targetListId = null, shouldAutoplay = false) {
-            if (ytRadioPlayer || !window.YT || !window.YT.Player) return;
-            const host = document.getElementById("yt-hub-radio-host");
-            if (!host) return;
-            if (!document.getElementById("yt-hub-radio-player")) {
-                host.innerHTML = `<div id="yt-hub-radio-player"></div>`;
-            }
+        function attachYtApiToCurrentIframe(shouldAutoplay = false) {
+            const iframe = document.getElementById("yt-hub-radio-iframe");
+            if (!iframe || !window.YT || !window.YT.Player) return;
+            if (ytRadioPlayer) return;
 
-            const stations = state.radioStations || [];
-            const activeSt = stations.find(s => s.id === activeRadioStationId) || stations[0];
-            const initialId = targetListId || pendingRadioLoad?.listId || activeSt?.listId || "";
-            const isVid = initialId.startsWith("vid:");
-            const rawVid = isVid ? initialId.slice(4) : undefined;
-
-            const playerVars = {
-                autoplay: shouldAutoplay ? 1 : 0,
-                controls: 1,
-                rel: 0,
-                modestbranding: 1,
-                playsinline: 1,
-                enablejsapi: 1,
-                loop: 1
-            };
-            if (location.protocol.startsWith("http")) {
-                playerVars.origin = location.origin;
-            }
-            if (initialId) {
-                if (isVid) {
-                    playerVars.playlist = rawVid;
-                } else {
-                    playerVars.listType = "playlist";
-                    playerVars.list = initialId;
-                }
-            }
-
-            const myInitialId = initialId;
-            ytRadioPlayer = new window.YT.Player("yt-hub-radio-player", {
-                height: "170",
-                width: "300",
-                host: "https://www.youtube.com",
-                videoId: rawVid,
-                playerVars,
-                events: {
-                    onReady: (ev) => {
-                        ytRadioReady = true;
-                        hardenYtIframeAttributes();
-                        try {
-                            ev.target.setVolume(radioVolume);
-                            ev.target.setLoop(true);
-                        } catch {}
-                        if (myInitialId) loadedRadioListId = myInitialId;
-
-                        if (pendingRadioLoad) {
-                            const { listId, autoplay } = pendingRadioLoad;
-                            pendingRadioLoad = null;
-                            if (listId === myInitialId) {
-                                if (autoplay) {
-                                    try {
-                                        ev.target.unMute();
-                                        ev.target.setVolume(radioVolume);
-                                        ev.target.playVideo();
-                                    } catch {}
-                                }
-                            } else {
-                                loadPlaylistIntoPlayer(listId, autoplay);
-                            }
-                        } else if (shouldAutoplay) {
+            const myToken = radioLoadToken;
+            try {
+                ytRadioPlayer = new window.YT.Player("yt-hub-radio-iframe", {
+                    events: {
+                        onReady: (ev) => {
+                            if (myToken !== radioLoadToken) return;
+                            ytRadioReady = true;
                             try {
-                                ev.target.unMute();
                                 ev.target.setVolume(radioVolume);
-                                ev.target.playVideo();
-                            } catch {}
-                        }
-                        updateRadioUI();
-                    },
-                    onStateChange: (ev) => {
-                        const YTState = window.YT?.PlayerState || {};
-                        radioIsPlaying = ev.data === YTState.PLAYING;
-                        radioBuffering = ev.data === YTState.BUFFERING;
-
-                        if (radioIsPlaying) {
-                            radioConsecutiveErrors = 0;
-                        }
-
-                        try {
-                            const info = ev.target.getVideoData?.();
-                            if (info?.title) radioCurrentTitle = info.title;
-                            const pl = ev.target.getPlaylist?.();
-                            const idx = ev.target.getPlaylistIndex?.();
-                            if (Array.isArray(pl) && pl.length > 0 && idx >= 0) {
-                                radioTrackInfo = `Faixa ${idx + 1} / ${pl.length}`;
-                            } else {
-                                radioTrackInfo = "Loop ativo";
-                            }
-                        } catch {}
-
-                        if (ev.data === YTState.ENDED) {
-                            try {
-                                const pl = ev.target.getPlaylist?.();
-                                const idx = ev.target.getPlaylistIndex?.();
-                                if (Array.isArray(pl) && pl.length > 0) {
-                                    if (idx >= pl.length - 1) {
-                                        ev.target.playVideoAt(0);
-                                    } else {
-                                        ev.target.nextVideo();
-                                    }
-                                } else {
-                                    ev.target.seekTo(0);
+                                ev.target.setLoop(true);
+                                if (radioShuffle && !loadedRadioListId.startsWith("vid:")) {
+                                    ev.target.setShuffle(true);
+                                }
+                                if (shouldAutoplay) {
+                                    ev.target.unMute();
                                     ev.target.playVideo();
                                 }
                             } catch {}
-                        }
-
-                        if (ev.data === YTState.PLAYING) {
-                            radioStatusMsg = "Tocando em loop contínuo";
-                        } else if (ev.data === YTState.BUFFERING) {
-                            radioStatusMsg = "Carregando faixa...";
-                        } else if (ev.data === YTState.PAUSED) {
-                            radioStatusMsg = "Pausado";
-                        } else if (ev.data === YTState.CUED) {
-                            radioStatusMsg = "Estação pronta — clique em ▶ Tocar";
-                        }
-                        updateRadioUI();
-                    },
-                    onError: (ev) => {
-                        const code = ev.data;
-                        radioIsPlaying = false;
-                        radioBuffering = false;
-                        radioConsecutiveErrors++;
-
-                        if ((code === 101 || code === 150) && radioConsecutiveErrors <= 5) {
-                            radioStatusMsg = `Faixa bloqueada para player externo (cód. ${code}) — pulando...`;
                             updateRadioUI();
-                            setTimeout(() => {
+                        },
+                        onStateChange: (ev) => {
+                            if (myToken !== radioLoadToken) return;
+                            const YTState = window.YT?.PlayerState || {};
+                            radioIsPlaying = ev.data === YTState.PLAYING;
+                            radioBuffering = ev.data === YTState.BUFFERING;
+
+                            if (radioIsPlaying) {
+                                radioConsecutiveErrors = 0;
+                            }
+
+                            try {
+                                const info = ev.target.getVideoData?.();
+                                if (info?.title) radioCurrentTitle = info.title;
+                                const pl = ev.target.getPlaylist?.();
+                                const idx = ev.target.getPlaylistIndex?.();
+                                if (Array.isArray(pl) && pl.length > 0 && idx >= 0) {
+                                    radioTrackInfo = `Faixa ${idx + 1} / ${pl.length}`;
+                                } else {
+                                    radioTrackInfo = "Loop ativo";
+                                }
+                            } catch {}
+
+                            if (ev.data === YTState.ENDED) {
                                 try {
                                     const pl = ev.target.getPlaylist?.();
-                                    if (Array.isArray(pl) && pl.length > 1) {
-                                        ev.target.nextVideo();
+                                    const idx = ev.target.getPlaylistIndex?.();
+                                    if (Array.isArray(pl) && pl.length > 0) {
+                                        if (idx >= pl.length - 1) ev.target.playVideoAt(0);
+                                        else ev.target.nextVideo();
                                     } else {
-                                        radioStatusMsg = "Este vídeo bloqueia reprodução fora do YouTube. Use outro vídeo ou clique em ↗.";
-                                        window.app.toggleYtVideoDock(true);
-                                        updateRadioUI();
+                                        ev.target.seekTo(0);
+                                        ev.target.playVideo();
                                     }
                                 } catch {}
-                            }, 700);
-                            return;
-                        }
+                            }
 
-                        if (code === 153) {
-                            radioStatusMsg = "Erro 153 (restrição de domínio/origem). Abrindo player direto...";
-                            mountDirectEmbedFallback(loadedRadioListId, true);
-                            return;
+                            if (ev.data === YTState.PLAYING) {
+                                radioStatusMsg = "Tocando em loop contínuo";
+                            } else if (ev.data === YTState.BUFFERING) {
+                                radioStatusMsg = "Carregando faixa...";
+                            } else if (ev.data === YTState.PAUSED) {
+                                radioStatusMsg = "Pausado";
+                            } else if (ev.data === YTState.CUED) {
+                                radioStatusMsg = "Pronto — clique em ▶ Tocar ou no Play do vídeo";
+                            }
+                            updateRadioUI();
+                        },
+                        onError: (ev) => {
+                            if (myToken !== radioLoadToken) return;
+                            const code = ev.data;
+                            radioIsPlaying = false;
+                            radioBuffering = false;
+                            radioConsecutiveErrors++;
+
+                            if ((code === 101 || code === 150) && radioConsecutiveErrors <= 5) {
+                                radioStatusMsg = `Faixa bloqueada p/ embed (cód. ${code}) — pulando para próxima...`;
+                                updateRadioUI();
+                                setTimeout(() => {
+                                    if (myToken !== radioLoadToken) return;
+                                    try {
+                                        const pl = ev.target.getPlaylist?.();
+                                        if (Array.isArray(pl) && pl.length > 1) {
+                                            ev.target.nextVideo();
+                                        } else {
+                                            radioStatusMsg = "O dono deste vídeo bloqueou reprodução fora do YouTube (cód. 150). Use outro vídeo/playlist.";
+                                            updateRadioUI();
+                                        }
+                                    } catch {}
+                                }, 700);
+                                return;
+                            }
+
+                            if (code === 153) {
+                                radioStatusMsg = "Erro 153 do YouTube (bloqueio de origem/referer). Abra via GitHub Pages (HTTPS).";
+                            } else if (code === 2) {
+                                radioStatusMsg = "ID de playlist inválido (cód. 2). Edite a estação e cole o link da playlist.";
+                            } else if (code === 100) {
+                                radioStatusMsg = "Playlist/vídeo privado ou removido (cód. 100). Deixe como Público ou Não listado.";
+                            } else {
+                                radioStatusMsg = `Erro do YouTube (cód. ${code}). Verifique se a playlist é Pública/Não listada.`;
+                            }
+                            setYtDockVisual(true);
+                            updateRadioUI();
                         }
-                        if (code === 2) {
-                            radioStatusMsg = "Link ou ID da playlist inválido (cód. 2). Edite a estação e cole a URL da playlist.";
-                        } else if (code === 100) {
-                            radioStatusMsg = "Vídeo ou playlist privado/removido (cód. 100). Deixe como Público ou Não listado.";
-                        } else {
-                            radioStatusMsg = `Erro do YouTube (cód. ${code}). Clique em 🔄 Recarregar ou verifique se a playlist é Pública/Não listada.`;
-                        }
-                        window.app.toggleYtVideoDock(true);
-                        updateRadioUI();
                     }
-                }
-            });
-            setTimeout(hardenYtIframeAttributes, 300);
+                });
+            } catch (err) {
+                console.warn("Falha ao anexar YT.Player ao iframe:", err);
+            }
         }
 
-        function loadPlaylistIntoPlayer(listId, autoplay = true) {
+        function setYtDockVisual(visible) {
+            ytDockVisible = Boolean(visible);
+            const dock = document.getElementById("ytRadioDock");
+            const host = document.getElementById("yt-hub-radio-host");
+            const minBtn = document.getElementById("ytDockMinBtn");
+            if (!dock) return;
+
+            if (ytDockVisible) {
+                dock.style.opacity = "1";
+                dock.style.pointerEvents = "auto";
+                dock.style.transform = "translateY(0)";
+                if (host) {
+                    host.style.height = "186px";
+                    host.style.padding = "6px";
+                }
+                if (minBtn) minBtn.textContent = "—";
+            } else if (radioIsPlaying || loadedRadioListId) {
+                // Mantém barra compacta visível com o iframe ativo (1px) para o navegador não pausar o áudio
+                dock.style.opacity = "0.95";
+                dock.style.pointerEvents = "auto";
+                dock.style.transform = "translateY(0)";
+                if (host) {
+                    host.style.height = "1px";
+                    host.style.padding = "0px";
+                }
+                if (minBtn) minBtn.textContent = "▢";
+            } else {
+                dock.style.opacity = "0";
+                dock.style.pointerEvents = "none";
+                dock.style.transform = "translateY(16px)";
+                if (minBtn) minBtn.textContent = "—";
+            }
+        }
+
+        function mountStationIframe(listId, autoplay = true) {
             if (!listId) return;
+            const host = document.getElementById("yt-hub-radio-host");
+            if (!host) return;
+
+            if (/^WL$/i.test(listId)) {
+                radioStatusMsg = 'A playlist "Assistir mais tarde" (WL) é privada e o YouTube não permite tocar fora do site.';
+                updateRadioUI();
+                showToast("Crie uma playlist Pública ou Não listada no YouTube.", "warn");
+                return;
+            }
+
             radioLoadToken++;
             const myToken = radioLoadToken;
             radioConsecutiveErrors = 0;
 
-            // Garante que o player fique visível para o navegador NÃO bloquear/suspender o áudio no início
-            if (autoplay && !ytDockVisible) {
-                window.app.toggleYtVideoDock(true);
-            }
-
-            if (radioApiFailed) {
-                mountDirectEmbedFallback(listId, autoplay);
-                return;
-            }
-
-            if (!ytRadioReady || !ytRadioPlayer) {
-                pendingRadioLoad = { listId, autoplay };
-                loadedRadioListId = listId;
-                radioBuffering = autoplay;
-                radioStatusMsg = "Inicializando player do YouTube...";
-                updateRadioUI();
-                if (window.YT && window.YT.Player && !ytRadioPlayer) {
-                    initYtRadioPlayer(listId, autoplay);
-                } else {
-                    ensureYouTubeApi();
-                }
-                return;
-            }
-
-            // Se mudar entre vídeo único e playlist, recriar o player evita travamento conhecido da API YT
-            const prevIsVid = loadedRadioListId.startsWith("vid:");
-            const nextIsVid = listId.startsWith("vid:");
-            if (loadedRadioListId && prevIsVid !== nextIsVid) {
-                destroyYtRadioPlayer();
-                pendingRadioLoad = { listId, autoplay };
-                loadedRadioListId = listId;
-                radioBuffering = autoplay;
-                radioStatusMsg = "Sintonizando nova estação...";
-                updateRadioUI();
-                initYtRadioPlayer(listId, autoplay);
-                return;
-            }
-
+            // Remove player antigo e monta um <iframe> real já com referrerpolicy e allow ANTES do carregamento
+            destroyYtRadioPlayer();
             loadedRadioListId = listId;
-            try {
-                ytRadioPlayer.unMute();
-                ytRadioPlayer.setVolume(radioVolume);
 
-                if (nextIsVid) {
-                    const vid = listId.slice(4);
-                    if (autoplay) ytRadioPlayer.loadVideoById(vid);
-                    else ytRadioPlayer.cueVideoById(vid);
-                } else {
-                    const payload = { listType: "playlist", list: listId, index: 0 };
-                    if (autoplay) ytRadioPlayer.loadPlaylist(payload);
-                    else ytRadioPlayer.cuePlaylist(payload);
-                    setTimeout(() => {
-                        if (myToken !== radioLoadToken) return;
-                        try {
-                            ytRadioPlayer.setLoop(true);
-                            if (radioShuffle) ytRadioPlayer.setShuffle(true);
-                        } catch {}
-                    }, 900);
+            // Mantém o dock visível (sem recursão) para que Chrome/Mobile nunca bloqueiem o iframe
+            setYtDockVisual(true);
+
+            const embedSrc = buildYouTubeEmbedUrl(listId, autoplay);
+            host.innerHTML = "";
+            const iframe = document.createElement("iframe");
+            iframe.id = "yt-hub-radio-iframe";
+            iframe.src = embedSrc;
+            iframe.width = "100%";
+            iframe.height = "174";
+            iframe.title = "Player Rádio YouTube";
+            iframe.frameBorder = "0";
+            iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+            iframe.setAttribute("allowfullscreen", "");
+            iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+            iframe.style.cssText = "width:100%; height:174px; border-radius:8px; background:#000; display:block;";
+            host.appendChild(iframe);
+
+            radioBuffering = autoplay;
+            radioStatusMsg = autoplay
+                ? "Sintonizando... Se o navegador bloquear o som automático, toque no Play vermelho no Player YT."
+                : "Estação carregada — clique em ▶ Tocar ou no Play do vídeo.";
+            updateRadioUI();
+
+            // Conecta a API JS sobre o iframe real para controlar volume, próxima faixa, loop e título
+            iframe.addEventListener("load", () => {
+                if (myToken !== radioLoadToken) return;
+                if (window.YT && window.YT.Player && !ytRadioPlayer) {
+                    attachYtApiToCurrentIframe(autoplay);
                 }
-
-                radioBuffering = autoplay;
-                radioStatusMsg = autoplay ? "Sintonizando estação..." : "Estação carregada";
-                updateRadioUI();
-
-                // Watchdog corrigido: se em 3.5s ainda NÃO entrou em PLAYING, destrava o estado e orienta o toque direto
-                if (autoplay) {
-                    setTimeout(() => {
-                        if (myToken !== radioLoadToken) return;
-                        if (!radioIsPlaying) {
-                            radioBuffering = false;
-                            window.app.toggleYtVideoDock(true);
-                            radioStatusMsg = "Toque no play dentro do Player YT (canto inferior) ou clique em 🔄 Recarregar.";
-                            updateRadioUI();
-                        }
-                    }, 3500);
-                }
-            } catch {
-                mountDirectEmbedFallback(listId, autoplay);
+            });
+            if (window.YT && window.YT.Player) {
+                attachYtApiToCurrentIframe(autoplay);
+            } else {
+                ensureYouTubeApi();
             }
+
+            // Watchdog suave: destrava bolinha de buffering caso o navegador exija toque manual dentro do vídeo
+            if (autoplay) {
+                setTimeout(() => {
+                    if (myToken !== radioLoadToken) return;
+                    if (!radioIsPlaying) {
+                        radioBuffering = false;
+                        radioStatusMsg = "Toque no botão Play (▶) dentro do Player YT no canto para iniciar o áudio.";
+                        updateRadioUI();
+                    }
+                }, 4000);
+            }
+        }
+
+        function loadPlaylistIntoPlayer(listId, autoplay = true) {
+            mountStationIframe(listId, autoplay);
         }
 
         function updateRadioUI() {
@@ -6074,6 +6022,20 @@ service cloud.firestore {
             if (title) title.textContent = radioCurrentTitle;
             const status = document.getElementById("radioStatusText");
             if (status) status.textContent = radioStatusMsg;
+
+            const diag = document.getElementById("radioDiagText");
+            if (diag) {
+                const proto = location.protocol || "?";
+                const apiSt = ytRadioReady ? "API conectada" : (radioApiFailed ? "Embed direto" : "Embed pronto");
+                const idShow = cur?.listId || "--";
+                diag.textContent = `[${proto} • ${apiSt} • ID: ${idShow}]`;
+            }
+
+            const fileWarn = document.getElementById("radioFileProtocolWarn");
+            if (fileWarn) {
+                fileWarn.classList.toggle("hidden", location.protocol !== "file:");
+            }
+
             const playBtn = document.getElementById("radioPlayPauseBtn");
             if (playBtn) playBtn.textContent = radioIsPlaying ? "⏸ Pausar" : "▶ Tocar";
             const shufBtn = document.getElementById("radioShuffleBtn");
@@ -6084,6 +6046,11 @@ service cloud.firestore {
             if (volSlider) volSlider.value = String(radioVolume);
             const volLabel = document.getElementById("radioVolumeLabel");
             if (volLabel) volLabel.textContent = `${radioVolume}%`;
+
+            const dockTitle = document.getElementById("ytDockTitle");
+            if (dockTitle) {
+                dockTitle.textContent = radioIsPlaying ? `🔊 ${radioCurrentTitle || cur?.name || "Rádio"}` : `📺 ${cur?.name || "Player YouTube"}`;
+            }
 
             // Mini-pill persistente no cabeçalho
             const pill = document.getElementById("headerRadioPill");
@@ -6111,7 +6078,7 @@ service cloud.firestore {
                     grid.innerHTML = stations.map(s => {
                         const isActive = s.id === activeRadioStationId;
                         return `
-                            <div onclick="app.selectRadioStation('${s.id}', true)" class="theme-sub-card p-3 cursor-pointer flex items-center justify-between gap-2 transition-all theme-hover ${isActive ? "ring-1" : ""}" style="border-left: 4px solid ${s.color || "var(--accent)"}; ${isActive ? `border-color:${s.color || "var(--accent)"};` : ""}">
+                            <div onclick="app.selectRadioStation('${esc(s.id)}', true)" class="theme-sub-card p-3 cursor-pointer flex items-center justify-between gap-2 transition-all theme-hover ${isActive ? "ring-1" : ""}" style="border-left: 4px solid ${s.color || "var(--accent)"}; ${isActive ? `border-color:${s.color || "var(--accent)"};` : ""}">
                                 <div class="min-w-0">
                                     <div class="text-xs font-bold theme-text truncate">${isActive && radioIsPlaying ? "🔊 " : ""}${esc(s.name)}</div>
                                     <div class="text-[10px] theme-muted truncate">${esc(s.genre || "Playlist YouTube")}</div>
@@ -7255,10 +7222,10 @@ service cloud.firestore {
             if (unsubscribeSnapshot) { try { unsubscribeSnapshot(); } catch {} unsubscribeSnapshot = null; }
             disconnectRtdbListeners();
             pausePomodoroTimer();
-            try { if (ytRadioReady && ytRadioPlayer) ytRadioPlayer.pauseVideo(); } catch {}
+            destroyYtRadioPlayer();
             loadedRadioListId = "";
-            radioIsPlaying = false;
-            radioBuffering = false;
+            const oldRadioHost = document.getElementById("yt-hub-radio-host");
+            if (oldRadioHost) oldRadioHost.innerHTML = `<div id="yt-hub-radio-player" class="w-full h-full flex items-center justify-center text-[11px] text-zinc-400">Clique em ▶ Tocar ou escolha uma estação</div>`;
 
             // 2) Reseta estado de sincronização
             cloudReady = false;
@@ -7344,6 +7311,7 @@ service cloud.firestore {
                 } else if (modId === "radio") {
                     renderRadio();
                     ensureYouTubeApi();
+                    window.app.toggleYtVideoDock(true);
                 } else if (modId === "pomodoro") {
                     renderPomodoro();
                 } else if (modId === "voice") {
@@ -8342,18 +8310,13 @@ service cloud.firestore {
 
             // --- Módulo 8: Rádio YouTube ---
             toggleYtVideoDock: (forceState = null) => {
-                ytDockVisible = forceState !== null ? forceState : !ytDockVisible;
-                const dock = document.getElementById("ytRadioDock");
-                if (!dock) return;
-                if (ytDockVisible) {
-                    dock.style.opacity = "1";
-                    dock.style.pointerEvents = "auto";
-                    dock.style.transform = "translateY(0)";
-                    ensureYouTubeApi();
-                } else {
-                    dock.style.opacity = "0.02";
-                    dock.style.pointerEvents = "none";
-                    dock.style.transform = "translateY(16px)";
+                const nextVis = forceState !== null ? Boolean(forceState) : !ytDockVisible;
+                setYtDockVisual(nextVis);
+                if (nextVis && !document.getElementById("yt-hub-radio-iframe")) {
+                    const st = (state.radioStations || []).find(s => s.id === activeRadioStationId) || (state.radioStations || [])[0];
+                    if (st && st.listId && location.protocol !== "file:") {
+                        mountStationIframe(st.listId, false);
+                    }
                 }
             },
             reloadRadioPlayer: () => {
@@ -8363,18 +8326,10 @@ service cloud.firestore {
                     return;
                 }
                 activeRadioStationId = st.id;
-                window.app.toggleYtVideoDock(true);
-                destroyYtRadioPlayer();
                 radioApiFailed = false;
                 radioCurrentTitle = `Recarregando ${st.name}...`;
-                radioStatusMsg = "Reiniciando player do YouTube...";
-                updateRadioUI();
-                if (window.YT && window.YT.Player) {
-                    initYtRadioPlayer(st.listId, true);
-                } else {
-                    pendingRadioLoad = { listId: st.listId, autoplay: true };
-                    ensureYouTubeApi();
-                }
+                mountStationIframe(st.listId, true);
+                renderRadio();
             },
             openCurrentStationOnYouTube: () => {
                 const st = (state.radioStations || []).find(s => s.id === activeRadioStationId) || (state.radioStations || [])[0];
@@ -8402,6 +8357,10 @@ service cloud.firestore {
 
                 if (!listId) {
                     showToast("Cole uma URL de playlist do YouTube (?list=PL...) ou de vídeo/live.", "warn");
+                    return;
+                }
+                if (/^WL$/i.test(listId)) {
+                    showToast("A lista 'Assistir mais tarde' (WL) é privada. Use uma playlist Pública ou Não listada.", "warn");
                     return;
                 }
                 if (/[?&]list=RD/i.test(rawUrl) && listId.startsWith("vid:")) {
@@ -8432,8 +8391,8 @@ service cloud.firestore {
                 const st = state.radioStations.find(s => s.id === id);
                 if (!st) return;
                 activeRadioStationId = st.id;
-                radioCurrentTitle = `Sintonizando ${st.name}...`;
-                loadPlaylistIntoPlayer(st.listId, autoplay);
+                radioCurrentTitle = st.name;
+                mountStationIframe(st.listId, autoplay);
                 renderRadio();
             },
             toggleRadioPlay: () => {
@@ -8443,37 +8402,25 @@ service cloud.firestore {
                     return;
                 }
                 activeRadioStationId = st.id;
-                if (!ytRadioReady || !ytRadioPlayer) {
-                    window.app.selectRadioStation(st.id, true);
+                if (!ytRadioReady || !ytRadioPlayer || loadedRadioListId !== st.listId) {
+                    mountStationIframe(st.listId, true);
+                    renderRadio();
                     return;
                 }
                 try {
                     if (radioIsPlaying) {
                         ytRadioPlayer.pauseVideo();
-                    } else if (loadedRadioListId !== st.listId) {
-                        loadPlaylistIntoPlayer(st.listId, true);
                     } else {
-                        if (!ytDockVisible) window.app.toggleYtVideoDock(true);
+                        if (!ytDockVisible) setYtDockVisual(true);
                         ytRadioPlayer.unMute();
                         ytRadioPlayer.setVolume(radioVolume);
                         ytRadioPlayer.playVideo();
-                        radioLoadToken++;
-                        const myTok = radioLoadToken;
                         radioBuffering = true;
-                        radioStatusMsg = "Iniciando reprodução...";
+                        radioStatusMsg = "Retomando reprodução...";
                         updateRadioUI();
-                        setTimeout(() => {
-                            if (myTok !== radioLoadToken) return;
-                            if (!radioIsPlaying) {
-                                radioBuffering = false;
-                                window.app.toggleYtVideoDock(true);
-                                radioStatusMsg = "Toque no play dentro do Player YT ou clique em 🔄 Recarregar.";
-                                updateRadioUI();
-                            }
-                        }, 3000);
                     }
                 } catch {
-                    loadPlaylistIntoPlayer(st.listId, true);
+                    mountStationIframe(st.listId, true);
                 }
             },
             radioNextTrack: () => {
@@ -9284,10 +9231,10 @@ service cloud.firestore {
             document.getElementById("authScreen")?.classList.remove("hidden");
         }
 
-        // Pré-carrega a API do YouTube para que o clique em "Tocar" funcione imediatamente
+        // Pré-carrega apenas o script da API do YouTube (o iframe só é montado visivelmente ao abrir o Rádio)
         setTimeout(() => {
             ensureYouTubeApi();
-        }, 400);
+        }, 800);
 
         // Registra Service Worker apenas em HTTPS / localhost (PWA GitHub Pages)
         if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
