@@ -1268,6 +1268,70 @@
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* =========================================================
+           MÓDULO BOARDGAMES: PRATELEIRA, CAIXAS E DADO ANIMADO
+           ========================================================= */
+        .bg-shelf-plank {
+            height: 14px;
+            border-radius: 3px 3px 6px 6px;
+            background: linear-gradient(180deg,
+                color-mix(in srgb, var(--bg-panel) 55%, #8b5a2b) 0%,
+                color-mix(in srgb, var(--bg-base) 45%, #5c3a1d) 65%,
+                color-mix(in srgb, var(--bg-base) 70%, #2d1b0c) 100%);
+            border-top: 1px solid color-mix(in srgb, var(--border-strong) 60%, #c89b6e);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+        [data-theme="clubpenguin"] .bg-shelf-plank {
+            background: linear-gradient(180deg, #b8e4ff 0%, #6bc4f7 65%, #38a0e6 100%);
+            border-top: 2px solid #ffffff;
+            box-shadow: 0 5px 0 rgba(0, 119, 204, 0.25);
+        }
+        [data-theme="claro"] .bg-shelf-plank,
+        [data-theme="brutalista"] .bg-shelf-plank {
+            background: linear-gradient(180deg, #d6b68c 0%, #b38859 75%, #8a633b 100%);
+            border-top: 1px solid #ead4b7;
+        }
+        [data-theme="eink"] .bg-shelf-plank {
+            background: #000000;
+            height: 8px;
+            box-shadow: none;
+            border-top: none;
+        }
+
+        .bg-box-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .bg-box-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--border-strong);
+        }
+        .bg-box-cover {
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 7px 0 12px rgba(0, 0, 0, 0.26), inset -2px 0 6px rgba(255, 255, 255, 0.08);
+        }
+        .bg-box-spine {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 8px;
+            background: linear-gradient(90deg, rgba(0,0,0,0.38), rgba(255,255,255,0.16), rgba(0,0,0,0.12));
+            pointer-events: none;
+        }
+
+        @keyframes bgDiceTumble {
+            0%   { transform: rotate(0deg) scale(1); }
+            20%  { transform: rotate(-22deg) scale(1.12) translateY(-8px); }
+            45%  { transform: rotate(185deg) scale(0.95) translateY(3px); }
+            70%  { transform: rotate(340deg) scale(1.1) translateY(-6px); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        .bg-dice-rolling {
+            animation: bgDiceTumble 0.42s ease-in-out infinite;
+        }
+
     </style>
 </head>
 <body class="flex flex-col md:flex-row h-[100dvh] w-screen overflow-hidden text-sm">
@@ -1743,7 +1807,8 @@
                                 <h3 class="font-bold text-base theme-text flex items-center gap-2">📻 Rádio YouTube (Loop)</h3>
                                 <p class="text-[11px] theme-muted">Sintonize suas playlists públicas ou não-listadas do YouTube tocando continuamente em loop</p>
                             </div>
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button onclick="app.reloadRadioPlayer()" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold" title="Recarregar player se travar">🔄 Recarregar</button>
                                 <button onclick="app.toggleYtVideoDock()" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold" title="Mostrar/ocultar vídeo do YouTube">📺 Player YT</button>
                                 <button onclick="app.openRadioStationModal()" class="btn-primary px-3 py-1.5 text-xs font-semibold">+ Estação</button>
                             </div>
@@ -2031,6 +2096,207 @@
                 </div>
             </section>
 
+            <!-- =================================================
+                 MÓDULO 12: BOARDGAMES (PRATELEIRA, PLACAR, LUGARES & DADO)
+                 ================================================= -->
+            <section id="view-boardgames" class="module-view hidden flex-1 overflow-y-auto p-3 sm:p-6">
+                <div class="max-w-6xl mx-auto space-y-5">
+
+                    <!-- Barra de Sub-abas + Ações Rápidas -->
+                    <div class="theme-surface-card p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-[220px]" id="bgSubTabs">
+                            <button onclick="app.setBgTab('shelf')" data-bgtab="shelf" class="bg-subtab-btn px-3 py-2 text-xs font-bold shrink-0">🪵 Prateleira</button>
+                            <button onclick="app.setBgTab('plays')" data-bgtab="plays" class="bg-subtab-btn px-3 py-2 text-xs font-bold shrink-0">🏆 Placar &amp; Partidas</button>
+                            <button onclick="app.setBgTab('places')" data-bgtab="places" class="bg-subtab-btn px-3 py-2 text-xs font-bold shrink-0">📍 Lugares</button>
+                            <button onclick="app.setBgTab('dice')" data-bgtab="dice" class="bg-subtab-btn px-3 py-2 text-xs font-bold shrink-0">🎲 Dado da Vez</button>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="app.openBgPlayModal()" class="btn-secondary px-3 py-2 text-xs font-bold">🏆 + Partida</button>
+                            <button onclick="app.openBgGameModal()" class="btn-primary px-3 py-2 text-xs font-bold">+ Jogo</button>
+                        </div>
+                    </div>
+
+                    <!-- =============================================
+                         SUB-ABA 1: PRATELEIRA DE JOGOS (COLEÇÃO)
+                         ============================================= -->
+                    <div id="bgSub-shelf" class="bg-subview space-y-5">
+                        <!-- Mini KPIs da Coleção -->
+                        <div id="bgCollectionStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+                        <!-- Filtros da Prateleira -->
+                        <div class="theme-surface-card p-3.5 flex flex-wrap items-center gap-2">
+                            <div class="relative flex-1 min-w-[170px]">
+                                <input type="text" id="bgSearchInput" placeholder="Buscar jogo, categoria ou nota..." oninput="app.renderBoardgames()" class="w-full input-themed py-1.5 pl-8 pr-3 text-xs sm:text-sm">
+                                <svg class="w-4 h-4 absolute left-2.5 top-2 theme-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            </div>
+                            <select id="bgStatusFilter" onchange="app.renderBoardgames()" class="input-themed px-2.5 py-1.5 text-xs">
+                                <option value="all">Todos status</option>
+                                <option value="owned">🪵 Na Prateleira</option>
+                                <option value="wishlist">✨ Quero Comprar</option>
+                                <option value="borrowed">🤝 Emprestado</option>
+                            </select>
+                            <select id="bgPlayersFilter" onchange="app.renderBoardgames()" class="input-themed px-2.5 py-1.5 text-xs">
+                                <option value="all">Qualquer nº jog.</option>
+                                <option value="2">Para 2 jogadores</option>
+                                <option value="3">Para 3+ jogadores</option>
+                                <option value="4">Para 4+ jogadores</option>
+                                <option value="5">Para 5+ jogadores</option>
+                            </select>
+                            <select id="bgWeightFilter" onchange="app.renderBoardgames()" class="input-themed px-2.5 py-1.5 text-xs">
+                                <option value="all">Qualquer peso</option>
+                                <option value="light">🟢 Leve</option>
+                                <option value="medium">🟡 Médio</option>
+                                <option value="heavy">🔴 Pesado</option>
+                            </select>
+                            <select id="bgSortSelect" onchange="app.renderBoardgames()" class="input-themed px-2.5 py-1.5 text-xs">
+                                <option value="recent">Mais recentes</option>
+                                <option value="most_played">Mais jogados</option>
+                                <option value="dusty">Mais tempo sem jogar</option>
+                                <option value="rating">Melhor nota</option>
+                                <option value="alpha">Ordem A–Z</option>
+                            </select>
+                        </div>
+
+                        <!-- Estante / Prateleiras Visuais -->
+                        <div id="bgShelfContainer" class="space-y-7"></div>
+                    </div>
+
+                    <!-- =============================================
+                         SUB-ABA 2: PLACAR & HISTÓRICO DE PARTIDAS
+                         ============================================= -->
+                    <div id="bgSub-plays" class="bg-subview hidden space-y-5">
+                        <!-- Placar Geral Acumulado (Ranking JP vs Juba & Amigos) -->
+                        <div class="theme-surface-card p-4 sm:p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b theme-border pb-3">
+                                <div>
+                                    <h3 class="font-bold text-base theme-text">🏆 Placar Geral</h3>
+                                    <p class="text-[11px] theme-muted">Vitórias acumuladas, aproveitamento e histórico de jogatinas</p>
+                                </div>
+                                <button onclick="app.openBgPlayModal()" class="btn-primary px-3.5 py-2 text-xs font-bold">+ Registrar Partida</button>
+                            </div>
+                            <div id="bgScoreboardSummary" class="space-y-4"></div>
+                        </div>
+
+                        <!-- Filtros do Histórico -->
+                        <div class="theme-surface-card p-3.5 flex flex-wrap items-center gap-2">
+                            <input type="text" id="bgPlaySearchInput" placeholder="Buscar por jogo, local, jogador ou nota..." oninput="app.renderBoardgames()" class="flex-1 min-w-[170px] input-themed px-3 py-1.5 text-xs sm:text-sm">
+                            <select id="bgPlayFilterGame" onchange="app.renderBoardgames()" class="input-themed px-2.5 py-1.5 text-xs">
+                                <option value="all">Todos os jogos</option>
+                            </select>
+                            <select id="bgPlayFilterWinner" onchange="app.renderBoardgames()" class="input-themed px-2.5 py-1.5 text-xs">
+                                <option value="all">Todos os resultados</option>
+                            </select>
+                        </div>
+
+                        <!-- Lista Cronológica de Partidas -->
+                        <div id="bgPlaysList" class="space-y-3"></div>
+                    </div>
+
+                    <!-- =============================================
+                         SUB-ABA 3: LUGARES PARA JOGAR
+                         ============================================= -->
+                    <div id="bgSub-places" class="bg-subview hidden space-y-4">
+                        <div class="theme-surface-card p-4 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-base theme-text">📍 Lugares para Jogar</h3>
+                                <p class="text-[11px] theme-muted">Luderias, cafés, bares de jogos, casa de amigos e nossa mesa</p>
+                            </div>
+                            <button onclick="app.openBgPlaceModal()" class="btn-primary px-3.5 py-2 text-xs font-bold">+ Novo Lugar</button>
+                        </div>
+                        <div id="bgPlacesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+
+                    <!-- =============================================
+                         SUB-ABA 4: DADO DO JOGO DA VEZ
+                         ============================================= -->
+                    <div id="bgSub-dice" class="bg-subview hidden">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                            <!-- Filtros do Dado -->
+                            <div class="lg:col-span-5 theme-surface-card p-5 space-y-4">
+                                <div>
+                                    <h3 class="font-bold text-base theme-text">🎯 Filtros do Sorteio</h3>
+                                    <p class="text-[11px] theme-muted">Defina o clima da jogatina antes de rolar o dado</p>
+                                </div>
+
+                                <div class="space-y-3">
+                                    <label class="flex items-center gap-2 text-xs theme-text theme-sub-card p-2.5 cursor-pointer select-none">
+                                        <input type="checkbox" id="bgDiceOwnedOnly" checked onchange="app.updateBgDicePool()" class="w-4 h-4 checkbox-accent rounded">
+                                        <span>🪵 Apenas jogos que temos na prateleira</span>
+                                    </label>
+
+                                    <div class="grid grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label class="block text-[11px] theme-muted mb-1">Nº de Jogadores</label>
+                                            <select id="bgDicePlayers" onchange="app.updateBgDicePool()" class="w-full input-themed p-2 text-xs">
+                                                <option value="any">Qualquer</option>
+                                                <option value="2" selected>2 jogadores (Casal)</option>
+                                                <option value="3">3 jogadores</option>
+                                                <option value="4">4 jogadores</option>
+                                                <option value="5">5+ jogadores</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] theme-muted mb-1">Tempo Máximo</label>
+                                            <select id="bgDiceMaxTime" onchange="app.updateBgDicePool()" class="w-full input-themed p-2 text-xs">
+                                                <option value="any">Sem limite</option>
+                                                <option value="30">Até 30 min</option>
+                                                <option value="60">Até 60 min</option>
+                                                <option value="90">Até 90 min</option>
+                                                <option value="120">Até 2 horas</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-[11px] theme-muted mb-1">Peso / Complexidade</label>
+                                        <select id="bgDiceWeight" onchange="app.updateBgDicePool()" class="w-full input-themed p-2 text-xs">
+                                            <option value="any">Qualquer peso</option>
+                                            <option value="light">🟢 Leve / Rápido</option>
+                                            <option value="medium">🟡 Médio / Estratégico</option>
+                                            <option value="heavy">🔴 Pesado / Queima-cérebro</option>
+                                        </select>
+                                    </div>
+
+                                    <label class="flex items-center gap-2 text-xs theme-text theme-sub-card p-2.5 cursor-pointer select-none">
+                                        <input type="checkbox" id="bgDicePrioritizeDusty" checked onchange="app.updateBgDicePool()" class="w-4 h-4 checkbox-accent rounded">
+                                        <span>✨ Priorizar jogos que faz tempo que não jogamos</span>
+                                    </label>
+                                </div>
+
+                                <div class="pt-2 border-t theme-border space-y-2">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="theme-muted font-semibold">Jogos no dado:</span>
+                                        <span id="bgDiceEligibleCount" class="tag-pill mono font-bold px-2 py-0.5 rounded-full text-[11px]">0</span>
+                                    </div>
+                                    <div id="bgDiceCandidatesList" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto"></div>
+                                </div>
+                            </div>
+
+                            <!-- Palco do Dado Animado & Resultado -->
+                            <div class="lg:col-span-7 theme-surface-card p-5 sm:p-6 flex flex-col items-center text-center space-y-5">
+                                <div class="space-y-1">
+                                    <span class="tag-pill text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">Escolha do Destino</span>
+                                    <h3 class="font-bold text-lg sm:text-xl theme-text">Dado do Jogo da Vez</h3>
+                                </div>
+
+                                <button type="button" id="bgDiceVisualBtn" onclick="app.rollBoardgameDice()" class="w-28 h-28 rounded-3xl theme-sub-card border-2 flex items-center justify-center text-6xl shadow-lg hover:scale-105 transition-transform cursor-pointer select-none" style="border-color: var(--accent);" title="Clique para rolar o dado!">
+                                    <span id="bgDiceFace">🎲</span>
+                                </button>
+
+                                <div id="bgDiceTicker" class="text-sm font-bold theme-accent-text min-h-[22px]">Clique abaixo para escolher o jogo da vez!</div>
+
+                                <button type="button" id="bgDiceRollBtn" onclick="app.rollBoardgameDice()" class="btn-primary px-7 py-3 text-sm font-bold flex items-center gap-2">
+                                    🎲 Rolar o Dado
+                                </button>
+
+                                <div id="bgDiceResultCard" class="hidden w-full text-left pt-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -2055,12 +2321,14 @@
     <!-- =========================================================
          DOCK PERSISTENTE DO PLAYER YOUTUBE (RÁDIO EM LOOP)
          ========================================================= -->
-    <div id="ytRadioDock" class="fixed bottom-20 md:bottom-5 left-3 md:left-60 lg:left-68 z-40 theme-panel border theme-border-strong rounded-xl theme-modal-shadow overflow-hidden transition-all duration-200" style="width: 316px; opacity: 0.01; pointer-events: none; transform: translateY(12px);">
-        <div class="theme-panel-alt px-3 py-2 border-b theme-border flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold theme-accent-text truncate">📺 Player YouTube (Rádio Loop)</span>
+    <div id="ytRadioDock" class="fixed bottom-20 md:bottom-5 right-3 md:right-5 z-40 theme-panel border theme-border-strong rounded-xl theme-modal-shadow overflow-hidden transition-all duration-200" style="width: 320px; max-width: calc(100vw - 24px); opacity: 0.02; pointer-events: none; transform: translateY(16px);">
+        <div class="theme-panel-alt px-3 py-2 border-b theme-border flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-bold theme-accent-text truncate flex-1">📺 Player YouTube (Rádio)</span>
+            <button onclick="app.openCurrentStationOnYouTube()" class="btn-ghost px-1.5 py-0.5 text-[11px] font-semibold" title="Abrir esta estação no YouTube">↗</button>
+            <button onclick="app.reloadRadioPlayer()" class="btn-ghost px-1.5 py-0.5 text-[11px] font-semibold" title="Recarregar player">🔄</button>
             <button onclick="app.toggleYtVideoDock(false)" class="btn-ghost px-2 py-0.5 text-xs font-bold" title="Minimizar (o áudio continua tocando)">—</button>
         </div>
-        <div class="p-2 bg-black flex items-center justify-center">
+        <div id="yt-hub-radio-host" class="p-2 bg-black flex items-center justify-center min-h-[186px]">
             <div id="yt-hub-radio-player"></div>
         </div>
     </div>
@@ -2494,6 +2762,274 @@
                 <div class="flex gap-2 pt-2">
                     <button type="button" onclick="app.disconnectRtdb()" class="btn-danger-outline px-3 py-2 rounded-xl text-xs font-semibold">Desconectar</button>
                     <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Salvar e Conectar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- =========================================================
+         MODAL: ADICIONAR / EDITAR BOARDGAME NA PRATELEIRA
+         ========================================================= -->
+    <div id="bgGameModal" class="hidden fixed inset-0 z-50 theme-overlay backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) app.closeModal('bgGameModal')">
+        <div class="theme-panel border theme-border rounded-2xl p-5 max-w-lg w-full theme-modal-shadow animate-slide-up max-h-[92dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b theme-border pb-3 mb-4">
+                <h3 id="bgGameModalTitle" class="text-base font-bold theme-text">🎲 Novo Jogo na Prateleira</h3>
+                <button onclick="app.closeModal('bgGameModal')" class="btn-ghost p-1.5 rounded-lg">✕</button>
+            </div>
+            <form onsubmit="app.saveBgGame(event)" class="space-y-3.5">
+                <input type="hidden" id="bgGameEditId">
+                <input type="hidden" id="bgGameImageData">
+
+                <!-- Prévia da Capa + URL / Upload -->
+                <div class="theme-sub-card p-3 flex flex-col sm:flex-row gap-3 items-center">
+                    <div id="bgGamePreviewBox" class="w-24 h-28 rounded-xl border theme-border-strong overflow-hidden shrink-0 flex items-center justify-center text-center p-2 bg-box-cover" style="background: #7852ee;">
+                        <span class="text-xs font-bold text-white leading-tight">Capa do Jogo</span>
+                    </div>
+                    <div class="flex-1 w-full space-y-2">
+                        <div>
+                            <label class="block text-[11px] theme-muted mb-1">Imagem da Capa (URL da internet ou foto)</label>
+                            <input type="url" id="bgGameImageUrlInput" oninput="app.onBgImageUrlInput(this.value)" placeholder="https://... (link da capa do jogo)" class="w-full input-themed p-2 text-xs mono">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer">
+                                📷 Subir Foto
+                                <input type="file" id="bgGameImageFileInput" accept="image/*" onchange="app.onBgImageFileSelected(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="app.clearBgGameImage()" class="btn-ghost px-2.5 py-1.5 text-xs">Limpar imagem</button>
+                            <div class="flex items-center gap-1.5 ml-auto">
+                                <span class="text-[10px] theme-muted">Cor:</span>
+                                <input type="color" id="bgGameColorInput" value="#7852ee" oninput="app.updateBgGamePreview()" class="w-7 h-7 input-themed p-0.5 cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Nome do Jogo *</label>
+                    <input type="text" id="bgGameNameInput" required oninput="app.updateBgGamePreview()" placeholder="Ex: Azul, Wingspan, Catan, Ticket to Ride..." class="w-full input-themed p-2 text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Categoria / Estilo</label>
+                        <input type="text" id="bgGameCategoryInput" placeholder="Ex: Estratégia, Cartas, Euro" class="w-full input-themed p-2 text-xs sm:text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Status na Coleção</label>
+                        <select id="bgGameStatusInput" class="w-full input-themed p-2 text-xs">
+                            <option value="owned">🪵 Na Prateleira</option>
+                            <option value="wishlist">✨ Quero Comprar</option>
+                            <option value="borrowed">🤝 Emprestado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Mín. Jog.</label>
+                        <input type="number" id="bgGameMinPInput" min="1" max="20" value="2" class="w-full input-themed p-2 text-xs mono text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Máx. Jog.</label>
+                        <input type="number" id="bgGameMaxPInput" min="1" max="99" value="4" class="w-full input-themed p-2 text-xs mono text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Duração (min)</label>
+                        <input type="number" id="bgGameDurInput" min="5" max="600" value="45" class="w-full input-themed p-2 text-xs mono text-center">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Peso / Complexidade</label>
+                        <select id="bgGameWeightInput" class="w-full input-themed p-2 text-xs">
+                            <option value="light">🟢 Leve</option>
+                            <option value="medium" selected>🟡 Médio</option>
+                            <option value="heavy">🔴 Pesado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Nota do Casal (1 a 5 ★)</label>
+                        <select id="bgGameRatingInput" class="w-full input-themed p-2 text-xs">
+                            <option value="5">★★★★★ (5 - Favorito)</option>
+                            <option value="4" selected>★★★★☆ (4 - Muito Bom)</option>
+                            <option value="3">★★★☆☆ (3 - Legal)</option>
+                            <option value="2">★★☆☆☆ (2 - Mais ou menos)</option>
+                            <option value="1">★☆☆☆☆ (1 - Pouco jogado)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs theme-text theme-sub-card p-2.5 cursor-pointer select-none">
+                    <input type="checkbox" id="bgGameCoopInput" class="w-4 h-4 checkbox-accent rounded">
+                    <span>🤝 Este jogo é Cooperativo (jogamos juntos contra o jogo)</span>
+                </label>
+
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Notas / Expansões (opcional)</label>
+                    <textarea id="bgGameNotesInput" rows="2" placeholder="Ex: Com sleeves, expansão X inclusa, ótimo em 2..." class="w-full input-themed p-2 text-xs sm:text-sm resize-y"></textarea>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="app.closeModal('bgGameModal')" class="flex-1 btn-secondary py-2 rounded-xl text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Salvar na Prateleira</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: DETALHES DO JOGO DA PRATELEIRA
+         ========================================================= -->
+    <div id="bgGameDetailModal" class="hidden fixed inset-0 z-50 theme-overlay backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) app.closeModal('bgGameDetailModal')">
+        <div class="theme-panel border theme-border rounded-2xl p-5 max-w-xl w-full theme-modal-shadow animate-slide-up max-h-[90dvh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between border-b theme-border pb-3">
+                <h3 id="bgDetailTitle" class="text-base font-bold theme-text truncate">Detalhes do Jogo</h3>
+                <button onclick="app.closeModal('bgGameDetailModal')" class="btn-ghost p-1.5 rounded-lg">✕</button>
+            </div>
+            <div id="bgDetailBody" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: REGISTRAR / EDITAR PARTIDA & PLACAR
+         ========================================================= -->
+    <div id="bgPlayModal" class="hidden fixed inset-0 z-50 theme-overlay backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) app.closeModal('bgPlayModal')">
+        <div class="theme-panel border theme-border rounded-2xl p-5 max-w-lg w-full theme-modal-shadow animate-slide-up max-h-[92dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b theme-border pb-3 mb-4">
+                <h3 id="bgPlayModalTitle" class="text-base font-bold theme-text">🏆 Registrar Partida</h3>
+                <button onclick="app.closeModal('bgPlayModal')" class="btn-ghost p-1.5 rounded-lg">✕</button>
+            </div>
+            <form onsubmit="app.saveBgPlay(event)" class="space-y-3.5">
+                <input type="hidden" id="bgPlayEditId">
+
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Qual jogo foi jogado? *</label>
+                    <select id="bgPlayGameSelect" onchange="app.onBgPlayGameChange()" class="w-full input-themed p-2 text-xs sm:text-sm"></select>
+                </div>
+
+                <div id="bgPlayCustomGameWrap" class="hidden">
+                    <label class="block text-[11px] theme-muted mb-1">Nome do jogo (fora da coleção) *</label>
+                    <input type="text" id="bgPlayCustomGameInput" placeholder="Ex: Jogo jogado na luderia..." class="w-full input-themed p-2 text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Quando foi jogado? *</label>
+                        <input type="date" id="bgPlayDateInput" required class="w-full input-themed p-2 text-xs mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Duração (min)</label>
+                        <input type="number" id="bgPlayDurationInput" min="1" max="600" placeholder="Ex: 45" class="w-full input-themed p-2 text-xs mono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Onde jogaram?</label>
+                        <select id="bgPlayPlaceSelect" onchange="app.onBgPlayPlaceChange()" class="w-full input-themed p-2 text-xs sm:text-sm"></select>
+                    </div>
+                    <div id="bgPlayCustomPlaceWrap" class="hidden">
+                        <label class="block text-[11px] theme-muted mb-1">Nome do local</label>
+                        <input type="text" id="bgPlayCustomPlaceInput" placeholder="Ex: Casa do amigo..." class="w-full input-themed p-2 text-xs sm:text-sm">
+                    </div>
+                </div>
+
+                <!-- Modo Competitivo vs Cooperativo -->
+                <div class="theme-sub-card p-3 space-y-2.5">
+                    <label class="flex items-center gap-2 text-xs font-semibold theme-text cursor-pointer select-none">
+                        <input type="checkbox" id="bgPlayCoopToggle" onchange="app.onBgPlayCoopToggle()" class="w-4 h-4 checkbox-accent rounded">
+                        <span>🤝 Partida Cooperativa (grupo contra o jogo)</span>
+                    </label>
+                    <div id="bgPlayCoopOutcomeWrap" class="hidden grid grid-cols-2 gap-2 pt-1">
+                        <label class="theme-panel border theme-border rounded-lg p-2 flex items-center justify-center gap-2 cursor-pointer text-xs font-bold">
+                            <input type="radio" name="bgCoopOutcome" value="win" checked class="checkbox-accent">
+                            <span>🎉 Vencemos!</span>
+                        </label>
+                        <label class="theme-panel border theme-border rounded-lg p-2 flex items-center justify-center gap-2 cursor-pointer text-xs font-bold">
+                            <input type="radio" name="bgCoopOutcome" value="loss" class="checkbox-accent">
+                            <span>💀 Perdemos</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Jogadores & Pontuação -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="text-xs font-bold theme-text">Placar dos Jogadores</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="bgBtnAutoWinner" onclick="app.autoDetectBgPlayWinner()" class="btn-secondary px-2 py-1 text-[10px] font-semibold" title="Marcar automaticamente quem fez mais pontos">👑 Maior pontuação</button>
+                            <button type="button" onclick="app.addBgPlayPlayerRow()" class="btn-secondary px-2.5 py-1 text-[11px] font-bold">+ Jogador</button>
+                        </div>
+                    </div>
+                    <div id="bgPlayPlayersRows" class="space-y-2"></div>
+                    <p class="text-[10px] theme-muted">Marque a coroa 👑 em quem venceu (em jogos sem pontuação, basta deixar os pontos em branco e marcar quem ganhou).</p>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Notas da Partida (opcional)</label>
+                    <textarea id="bgPlayNotesInput" rows="2" placeholder="Ex: Virada épica no final, jogamos com expansão..." class="w-full input-themed p-2 text-xs sm:text-sm resize-y"></textarea>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="app.closeModal('bgPlayModal')" class="flex-1 btn-secondary py-2 rounded-xl text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Salvar Partida</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: ADICIONAR / EDITAR LUGAR PARA JOGAR
+         ========================================================= -->
+    <div id="bgPlaceModal" class="hidden fixed inset-0 z-50 theme-overlay backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) app.closeModal('bgPlaceModal')">
+        <div class="theme-panel border theme-border rounded-2xl p-5 max-w-md w-full theme-modal-shadow animate-slide-up max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b theme-border pb-3 mb-4">
+                <h3 id="bgPlaceModalTitle" class="text-base font-bold theme-text">📍 Novo Lugar para Jogar</h3>
+                <button onclick="app.closeModal('bgPlaceModal')" class="btn-ghost p-1.5 rounded-lg">✕</button>
+            </div>
+            <form onsubmit="app.saveBgPlace(event)" class="space-y-3">
+                <input type="hidden" id="bgPlaceEditId">
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Nome do Lugar *</label>
+                    <input type="text" id="bgPlaceNameInput" required placeholder="Ex: Nossa Sala, Luderia, Café..." class="w-full input-themed p-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Tipo</label>
+                        <select id="bgPlaceTypeInput" class="w-full input-themed p-2 text-xs">
+                            <option value="home">🏠 Em Casa</option>
+                            <option value="luderia">🎲 Luderia</option>
+                            <option value="cafe">☕ Café / Bar</option>
+                            <option value="friends">🛋️ Casa de Amigos</option>
+                            <option value="store">🏪 Loja / Evento</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Couvert / Valor</label>
+                        <input type="text" id="bgPlaceFeeInput" placeholder="Ex: Grátis, R$ 20" class="w-full input-themed p-2 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Endereço / Bairro</label>
+                    <input type="text" id="bgPlaceAddressInput" placeholder="Ex: Batel, Centro, Rua..." class="w-full input-themed p-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Link (Google Maps / Instagram)</label>
+                    <input type="url" id="bgPlaceLinkInput" placeholder="https://maps.google.com/..." class="w-full input-themed p-2 text-xs mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Notas (opcional)</label>
+                    <textarea id="bgPlaceNotesInput" rows="2" placeholder="Ex: Mesa grande, acervo gigante, lanche bom..." class="w-full input-themed p-2 text-xs sm:text-sm resize-y"></textarea>
+                </div>
+                <label class="flex items-center gap-2 text-xs theme-text cursor-pointer select-none">
+                    <input type="checkbox" id="bgPlaceFavInput" class="w-4 h-4 checkbox-accent rounded">
+                    <span>⭐ Marcar como lugar favorito</span>
+                </label>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="app.closeModal('bgPlaceModal')" class="flex-1 btn-secondary py-2 rounded-xl text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Salvar Lugar</button>
                 </div>
             </form>
         </div>
@@ -2971,8 +3507,123 @@
             {
                 id: "readings", label: "Leituras", fullTitle: "Leituras", subtitle: "Livros, mangás, webtoons e HQs em lançamento",
                 icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>`
+            },
+            {
+                id: "boardgames", label: "Jogos", fullTitle: "Boardgames", subtitle: "Prateleira de jogos, placar, lugares e dado da vez",
+                icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-width="2"></rect><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"></circle><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"></circle><circle cx="12" cy="12" r="1.2" fill="currentColor"></circle><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"></circle><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"></circle></svg>`
             }
         ];
+
+        function createDefaultBoardgamesSeed() {
+            return {
+                games: [
+                    {
+                        id: "bg_ex1",
+                        name: "Exemplo: Azul",
+                        image: "",
+                        color: "#0ea5e9",
+                        category: "Abstrato / Estratégia",
+                        status: "owned",
+                        minPlayers: 2,
+                        maxPlayers: 4,
+                        durationMin: 35,
+                        weight: "light",
+                        rating: 5,
+                        isCoop: false,
+                        notes: "Ótimo para partidas rápidas em 2 jogadores.",
+                        createdAt: Date.now() - 2000
+                    },
+                    {
+                        id: "bg_ex2",
+                        name: "Exemplo: Codenames Duet",
+                        image: "",
+                        color: "#10b981",
+                        category: "Palavras / Cooperativo",
+                        status: "owned",
+                        minPlayers: 2,
+                        maxPlayers: 4,
+                        durationMin: 20,
+                        weight: "light",
+                        rating: 4,
+                        isCoop: true,
+                        notes: "Cooperativo para jogar a dois.",
+                        createdAt: Date.now() - 1000
+                    }
+                ],
+                plays: [],
+                places: [
+                    {
+                        id: "bgp_casa",
+                        name: "Nossa Sala",
+                        type: "home",
+                        address: "Em casa",
+                        fee: "Grátis",
+                        link: "",
+                        notes: "Nossa mesa principal de jogatina.",
+                        favorite: true
+                    }
+                ]
+            };
+        }
+
+        function normalizeBoardgamesState(rawBg) {
+            const fallback = createDefaultBoardgamesSeed();
+            if (!rawBg || typeof rawBg !== "object") {
+                return { games: [], plays: [], places: fallback.places };
+            }
+            const rawGames = Array.isArray(rawBg.games) ? rawBg.games : [];
+            const rawPlays = Array.isArray(rawBg.plays) ? rawBg.plays : [];
+            const rawPlaces = Array.isArray(rawBg.places) ? rawBg.places : [];
+
+            const games = rawGames.map(g => ({
+                id: g.id || uid(),
+                name: String(g.name || "Jogo sem nome"),
+                image: String(g.image || ""),
+                color: /^#[0-9a-f]{6}$/i.test(g.color || "") ? g.color : "#7852ee",
+                category: String(g.category || ""),
+                status: ["owned", "wishlist", "borrowed"].includes(g.status) ? g.status : "owned",
+                minPlayers: Math.max(1, parseInt(g.minPlayers, 10) || 2),
+                maxPlayers: Math.max(1, parseInt(g.maxPlayers, 10) || 4),
+                durationMin: Math.max(5, parseInt(g.durationMin, 10) || 45),
+                weight: ["light", "medium", "heavy"].includes(g.weight) ? g.weight : "medium",
+                rating: Math.max(1, Math.min(5, parseInt(g.rating, 10) || 4)),
+                isCoop: Boolean(g.isCoop),
+                notes: String(g.notes || ""),
+                createdAt: typeof g.createdAt === "number" ? g.createdAt : Date.now()
+            }));
+
+            const plays = rawPlays.map(p => ({
+                id: p.id || uid(),
+                gameId: String(p.gameId || ""),
+                gameName: String(p.gameName || "Jogo"),
+                date: String(p.date || formatDateKey(new Date())),
+                durationMin: parseInt(p.durationMin, 10) || 0,
+                placeId: String(p.placeId || ""),
+                placeName: String(p.placeName || ""),
+                isCoop: Boolean(p.isCoop),
+                coopWon: p.coopWon !== false,
+                players: Array.isArray(p.players) ? p.players.map(pl => ({
+                    name: String(pl.name || "Jogador"),
+                    score: pl.score === "" || pl.score === null || pl.score === undefined ? "" : Number(pl.score),
+                    isWinner: Boolean(pl.isWinner)
+                })) : [],
+                notes: String(p.notes || ""),
+                createdAt: typeof p.createdAt === "number" ? p.createdAt : Date.now()
+            }));
+
+            const places = rawPlaces.map(pl => ({
+                id: pl.id || uid(),
+                name: String(pl.name || "Lugar"),
+                type: ["home", "luderia", "cafe", "friends", "store"].includes(pl.type) ? pl.type : "luderia",
+                address: String(pl.address || ""),
+                fee: String(pl.fee || ""),
+                link: String(pl.link || ""),
+                notes: String(pl.notes || ""),
+                favorite: Boolean(pl.favorite)
+            }));
+
+            return { games, plays, places };
+        }
 
         function createDefaultSeedState(isPrimaryJp = true) {
             const todayKey = formatDateKey(new Date());
@@ -3028,6 +3679,7 @@
                         confirmedAt: 0,
                         lastDate: todayKey
                     },
+                    boardgames: createDefaultBoardgamesSeed(),
                     rtdbConfig: {
                         databaseURL: "",
                         uid: "",
@@ -3109,6 +3761,7 @@
                     confirmedAt: 0,
                     lastDate: todayKey
                 },
+                boardgames: createDefaultBoardgamesSeed(),
                 rtdbConfig: {
                     databaseURL: DEFAULT_RTDB_URL,
                     uid: "jp",
@@ -3220,6 +3873,7 @@
                     confirmedAt: rawEnergy.lastDate === todayKey ? (parseInt(rawEnergy.confirmedAt, 10) || 0) : 0,
                     lastDate: todayKey
                 },
+                boardgames: normalizeBoardgamesState(raw.boardgames),
                 rtdbConfig: {
                     databaseURL: resolvedRtdbUrl,
                     uid: resolvedUid || (isPrimaryJp ? "jp" : ""),
@@ -3243,7 +3897,10 @@
                 (st.calendar ? st.calendar.length : 0) +
                 (st.readings ? st.readings.length : 0) +
                 (st.radioStations ? st.radioStations.length : 0) +
-                (st.voiceNotes ? st.voiceNotes.length : 0)
+                (st.voiceNotes ? st.voiceNotes.length : 0) +
+                (st.boardgames?.games ? st.boardgames.games.length : 0) +
+                (st.boardgames?.plays ? st.boardgames.plays.length : 0) +
+                (st.boardgames?.places ? st.boardgames.places.length : 0)
             );
         }
 
@@ -3309,6 +3966,9 @@
         let quickColorProjectId = null;
         let activeReadingStatus = "all";
         let energySourceFilter = "all"; // all | kanban | projects
+        let activeBgTab = "shelf"; // shelf | plays | places | dice
+        let bgDiceIsRolling = false;
+        let bgLastRolledGameId = null;
 
         const nowDate = new Date();
         let calYear = nowDate.getFullYear();
@@ -3349,6 +4009,10 @@
         let radioTrackInfo = "Faixa --";
         let radioStatusMsg = "Pronto para tocar";
         let pendingRadioLoad = null;
+        let radioLoadToken = 0;
+        let radioConsecutiveErrors = 0;
+        let radioApiFailed = false;
+        let ytApiTimeout = null;
 
         // Estado do Pomodoro
         let pomoMode = "work";
@@ -4202,6 +4866,11 @@ service cloud.firestore {
                 actionsEl.innerHTML = `<button onclick="app.openRadioStationModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Estação</button>`;
             } else if (activeModule === "lists") {
                 actionsEl.innerHTML = `<button onclick="app.openListModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Lista</button>`;
+            } else if (activeModule === "boardgames") {
+                actionsEl.innerHTML = `
+                    <button onclick="app.openBgPlayModal()" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold hidden sm:inline-flex items-center gap-1">🏆 Partida</button>
+                    <button onclick="app.openBgGameModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Jogo</button>
+                `;
             } else {
                 actionsEl.innerHTML = "";
             }
@@ -5007,12 +5676,65 @@ service cloud.firestore {
         function extractYouTubePlaylistId(raw) {
             const str = String(raw || "").trim();
             if (!str) return "";
+            // Preserva formato interno vid:XXXXXXXXXXX ao editar estação existente
+            const internalVid = str.match(/^vid:([a-zA-Z0-9_-]{11})$/);
+            if (internalVid) return `vid:${internalVid[1]}`;
+
+            // Extrai vídeo se houver
+            const vidMatch = str.match(/(?:[?&]v=|youtu\.be\/|\/live\/|\/shorts\/|\/embed\/)([a-zA-Z0-9_-]{11})/);
+            // Extrai playlist se houver
             const listMatch = str.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-            if (listMatch) return listMatch[1];
-            if (/^(PL|RD|UU|LL|OLAK5uy_)[a-zA-Z0-9_-]{8,}$/.test(str)) return str;
-            const vidMatch = str.match(/(?:v=|youtu\.be\/|\/live\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+
+            if (listMatch) {
+                const listId = listMatch[1];
+                // Mixes dinâmicos do YouTube (RD...) frequentemente falham em embeds externos; cai para o vídeo se existir
+                if (/^RD/i.test(listId) && vidMatch) {
+                    return `vid:${vidMatch[1]}`;
+                }
+                return listId;
+            }
+            if (/^(PL|UU|LL|FL|OLAK5uy_)[a-zA-Z0-9_-]{8,}$/.test(str)) return str;
             if (vidMatch) return `vid:${vidMatch[1]}`;
+            if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return `vid:${str}`;
             return "";
+        }
+
+        function getStationYouTubeUrl(listId) {
+            if (!listId) return "https://www.youtube.com";
+            if (listId.startsWith("vid:")) return `https://www.youtube.com/watch?v=${listId.slice(4)}`;
+            return `https://www.youtube.com/playlist?list=${listId}`;
+        }
+
+        function hardenYtIframeAttributes() {
+            try {
+                const iframe = ytRadioPlayer?.getIframe?.() || document.querySelector("#yt-hub-radio-host iframe");
+                if (!iframe) return;
+                iframe.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+                iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+            } catch {}
+        }
+
+        function mountDirectEmbedFallback(listId, autoplay = true) {
+            const host = document.getElementById("yt-hub-radio-host");
+            if (!host || !listId) return;
+            ytRadioPlayer = null;
+            ytRadioReady = false;
+            loadedRadioListId = listId;
+
+            const originParam = location.protocol.startsWith("http") ? `&origin=${encodeURIComponent(location.origin)}` : "";
+            let src = "";
+            if (listId.startsWith("vid:")) {
+                const vid = listId.slice(4);
+                src = `https://www.youtube.com/embed/${vid}?autoplay=${autoplay ? 1 : 0}&loop=1&playlist=${vid}&playsinline=1&rel=0&enablejsapi=1${originParam}`;
+            } else {
+                src = `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}&autoplay=${autoplay ? 1 : 0}&loop=1&playsinline=1&rel=0&enablejsapi=1${originParam}`;
+            }
+
+            host.innerHTML = `<iframe width="300" height="170" src="${src}" title="Rádio YouTube" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="border-radius:8px; width:100%; height:170px;"></iframe>`;
+            window.app.toggleYtVideoDock(true);
+            radioBuffering = false;
+            radioStatusMsg = "Modo Player Direto ativo — dê play no vídeo acima se o navegador pausar.";
+            updateRadioUI();
         }
 
         function ensureYouTubeApi() {
@@ -5027,45 +5749,133 @@ service cloud.firestore {
             }
             if (ytApiLoading) return;
             ytApiLoading = true;
+            radioApiFailed = false;
+
+            const prevReady = window.onYouTubeIframeAPIReady;
             window.onYouTubeIframeAPIReady = () => {
+                if (ytApiTimeout) { clearTimeout(ytApiTimeout); ytApiTimeout = null; }
+                if (typeof prevReady === "function") { try { prevReady(); } catch {} }
                 initYtRadioPlayer();
             };
-            const tag = document.createElement("script");
-            tag.src = "https://www.youtube.com/iframe_api";
-            document.head.appendChild(tag);
+
+            const existingScript = document.querySelector('script[src*="youtube.com/iframe_api"]');
+            if (!existingScript) {
+                const tag = document.createElement("script");
+                tag.src = "https://www.youtube.com/iframe_api";
+                tag.async = true;
+                tag.onerror = () => {
+                    ytApiLoading = false;
+                    radioApiFailed = true;
+                    radioStatusMsg = "API do YouTube bloqueada — usando player direto.";
+                    if (pendingRadioLoad) {
+                        const { listId, autoplay } = pendingRadioLoad;
+                        pendingRadioLoad = null;
+                        mountDirectEmbedFallback(listId, autoplay);
+                    }
+                    updateRadioUI();
+                };
+                document.head.appendChild(tag);
+            }
+
+            if (ytApiTimeout) clearTimeout(ytApiTimeout);
+            ytApiTimeout = setTimeout(() => {
+                if (!ytRadioReady && pendingRadioLoad) {
+                    const { listId, autoplay } = pendingRadioLoad;
+                    pendingRadioLoad = null;
+                    mountDirectEmbedFallback(listId, autoplay);
+                }
+            }, 6000);
         }
 
-        function initYtRadioPlayer() {
+        function destroyYtRadioPlayer() {
+            try {
+                if (ytRadioPlayer && typeof ytRadioPlayer.destroy === "function") {
+                    ytRadioPlayer.destroy();
+                }
+            } catch {}
+            ytRadioPlayer = null;
+            ytRadioReady = false;
+            loadedRadioListId = "";
+            radioIsPlaying = false;
+            radioBuffering = false;
+            const host = document.getElementById("yt-hub-radio-host");
+            if (host) {
+                host.innerHTML = `<div id="yt-hub-radio-player"></div>`;
+            }
+        }
+
+        function initYtRadioPlayer(targetListId = null, shouldAutoplay = false) {
             if (ytRadioPlayer || !window.YT || !window.YT.Player) return;
-            const host = document.getElementById("yt-hub-radio-player");
+            const host = document.getElementById("yt-hub-radio-host");
             if (!host) return;
-            const firstStation = (state.radioStations || [])[0];
-            const isVid = firstStation?.listId?.startsWith("vid:");
+            if (!document.getElementById("yt-hub-radio-player")) {
+                host.innerHTML = `<div id="yt-hub-radio-player"></div>`;
+            }
+
+            const stations = state.radioStations || [];
+            const activeSt = stations.find(s => s.id === activeRadioStationId) || stations[0];
+            const initialId = targetListId || pendingRadioLoad?.listId || activeSt?.listId || "";
+            const isVid = initialId.startsWith("vid:");
+            const rawVid = isVid ? initialId.slice(4) : undefined;
+
             const playerVars = {
-                autoplay: 0,
+                autoplay: shouldAutoplay ? 1 : 0,
                 controls: 1,
                 rel: 0,
                 modestbranding: 1,
                 playsinline: 1,
+                enablejsapi: 1,
                 loop: 1
             };
-            if (firstStation && !isVid) {
-                playerVars.listType = "playlist";
-                playerVars.list = firstStation.listId;
+            if (location.protocol.startsWith("http")) {
+                playerVars.origin = location.origin;
             }
+            if (initialId) {
+                if (isVid) {
+                    playerVars.playlist = rawVid;
+                } else {
+                    playerVars.listType = "playlist";
+                    playerVars.list = initialId;
+                }
+            }
+
+            const myInitialId = initialId;
             ytRadioPlayer = new window.YT.Player("yt-hub-radio-player", {
                 height: "170",
                 width: "300",
-                videoId: isVid ? firstStation.listId.slice(4) : undefined,
+                host: "https://www.youtube.com",
+                videoId: rawVid,
                 playerVars,
                 events: {
                     onReady: (ev) => {
                         ytRadioReady = true;
-                        ev.target.setVolume(radioVolume);
+                        hardenYtIframeAttributes();
+                        try {
+                            ev.target.setVolume(radioVolume);
+                            ev.target.setLoop(true);
+                        } catch {}
+                        if (myInitialId) loadedRadioListId = myInitialId;
+
                         if (pendingRadioLoad) {
                             const { listId, autoplay } = pendingRadioLoad;
                             pendingRadioLoad = null;
-                            loadPlaylistIntoPlayer(listId, autoplay);
+                            if (listId === myInitialId) {
+                                if (autoplay) {
+                                    try {
+                                        ev.target.unMute();
+                                        ev.target.setVolume(radioVolume);
+                                        ev.target.playVideo();
+                                    } catch {}
+                                }
+                            } else {
+                                loadPlaylistIntoPlayer(listId, autoplay);
+                            }
+                        } else if (shouldAutoplay) {
+                            try {
+                                ev.target.unMute();
+                                ev.target.setVolume(radioVolume);
+                                ev.target.playVideo();
+                            } catch {}
                         }
                         updateRadioUI();
                     },
@@ -5073,6 +5883,10 @@ service cloud.firestore {
                         const YTState = window.YT?.PlayerState || {};
                         radioIsPlaying = ev.data === YTState.PLAYING;
                         radioBuffering = ev.data === YTState.BUFFERING;
+
+                        if (radioIsPlaying) {
+                            radioConsecutiveErrors = 0;
+                        }
 
                         try {
                             const info = ev.target.getVideoData?.();
@@ -5089,48 +5903,125 @@ service cloud.firestore {
                         if (ev.data === YTState.ENDED) {
                             try {
                                 const pl = ev.target.getPlaylist?.();
+                                const idx = ev.target.getPlaylistIndex?.();
                                 if (Array.isArray(pl) && pl.length > 0) {
-                                    ev.target.playVideoAt(0);
+                                    if (idx >= pl.length - 1) {
+                                        ev.target.playVideoAt(0);
+                                    } else {
+                                        ev.target.nextVideo();
+                                    }
                                 } else {
                                     ev.target.seekTo(0);
                                     ev.target.playVideo();
                                 }
                             } catch {}
                         }
-                        radioStatusMsg = radioIsPlaying ? "Tocando em loop contínuo" : (radioBuffering ? "Carregando faixa..." : "Pausado");
+
+                        if (ev.data === YTState.PLAYING) {
+                            radioStatusMsg = "Tocando em loop contínuo";
+                        } else if (ev.data === YTState.BUFFERING) {
+                            radioStatusMsg = "Carregando faixa...";
+                        } else if (ev.data === YTState.PAUSED) {
+                            radioStatusMsg = "Pausado";
+                        } else if (ev.data === YTState.CUED) {
+                            radioStatusMsg = "Estação pronta — clique em ▶ Tocar";
+                        }
                         updateRadioUI();
                     },
                     onError: (ev) => {
                         const code = ev.data;
-                        if (code === 101 || code === 150) {
-                            radioStatusMsg = "Faixa bloqueada para embed — pulando para a próxima...";
-                            try { ev.target.nextVideo(); } catch {}
-                        } else {
-                            radioStatusMsg = `Erro do YouTube (cód. ${code}). Verifique se a playlist é Pública ou Não listada.`;
-                        }
                         radioIsPlaying = false;
                         radioBuffering = false;
+                        radioConsecutiveErrors++;
+
+                        if ((code === 101 || code === 150) && radioConsecutiveErrors <= 5) {
+                            radioStatusMsg = `Faixa bloqueada para player externo (cód. ${code}) — pulando...`;
+                            updateRadioUI();
+                            setTimeout(() => {
+                                try {
+                                    const pl = ev.target.getPlaylist?.();
+                                    if (Array.isArray(pl) && pl.length > 1) {
+                                        ev.target.nextVideo();
+                                    } else {
+                                        radioStatusMsg = "Este vídeo bloqueia reprodução fora do YouTube. Use outro vídeo ou clique em ↗.";
+                                        window.app.toggleYtVideoDock(true);
+                                        updateRadioUI();
+                                    }
+                                } catch {}
+                            }, 700);
+                            return;
+                        }
+
+                        if (code === 153) {
+                            radioStatusMsg = "Erro 153 (restrição de domínio/origem). Abrindo player direto...";
+                            mountDirectEmbedFallback(loadedRadioListId, true);
+                            return;
+                        }
+                        if (code === 2) {
+                            radioStatusMsg = "Link ou ID da playlist inválido (cód. 2). Edite a estação e cole a URL da playlist.";
+                        } else if (code === 100) {
+                            radioStatusMsg = "Vídeo ou playlist privado/removido (cód. 100). Deixe como Público ou Não listado.";
+                        } else {
+                            radioStatusMsg = `Erro do YouTube (cód. ${code}). Clique em 🔄 Recarregar ou verifique se a playlist é Pública/Não listada.`;
+                        }
+                        window.app.toggleYtVideoDock(true);
                         updateRadioUI();
                     }
                 }
             });
+            setTimeout(hardenYtIframeAttributes, 300);
         }
 
         function loadPlaylistIntoPlayer(listId, autoplay = true) {
             if (!listId) return;
-            loadedRadioListId = listId;
-            if (!ytRadioReady || !ytRadioPlayer) {
-                pendingRadioLoad = { listId, autoplay };
-                ensureYouTubeApi();
-                radioStatusMsg = "Inicializando player do YouTube...";
-                updateRadioUI();
+            radioLoadToken++;
+            const myToken = radioLoadToken;
+            radioConsecutiveErrors = 0;
+
+            // Garante que o player fique visível para o navegador NÃO bloquear/suspender o áudio no início
+            if (autoplay && !ytDockVisible) {
+                window.app.toggleYtVideoDock(true);
+            }
+
+            if (radioApiFailed) {
+                mountDirectEmbedFallback(listId, autoplay);
                 return;
             }
+
+            if (!ytRadioReady || !ytRadioPlayer) {
+                pendingRadioLoad = { listId, autoplay };
+                loadedRadioListId = listId;
+                radioBuffering = autoplay;
+                radioStatusMsg = "Inicializando player do YouTube...";
+                updateRadioUI();
+                if (window.YT && window.YT.Player && !ytRadioPlayer) {
+                    initYtRadioPlayer(listId, autoplay);
+                } else {
+                    ensureYouTubeApi();
+                }
+                return;
+            }
+
+            // Se mudar entre vídeo único e playlist, recriar o player evita travamento conhecido da API YT
+            const prevIsVid = loadedRadioListId.startsWith("vid:");
+            const nextIsVid = listId.startsWith("vid:");
+            if (loadedRadioListId && prevIsVid !== nextIsVid) {
+                destroyYtRadioPlayer();
+                pendingRadioLoad = { listId, autoplay };
+                loadedRadioListId = listId;
+                radioBuffering = autoplay;
+                radioStatusMsg = "Sintonizando nova estação...";
+                updateRadioUI();
+                initYtRadioPlayer(listId, autoplay);
+                return;
+            }
+
+            loadedRadioListId = listId;
             try {
                 ytRadioPlayer.unMute();
                 ytRadioPlayer.setVolume(radioVolume);
-                ytRadioPlayer.setLoop(true);
-                if (listId.startsWith("vid:")) {
+
+                if (nextIsVid) {
                     const vid = listId.slice(4);
                     if (autoplay) ytRadioPlayer.loadVideoById(vid);
                     else ytRadioPlayer.cueVideoById(vid);
@@ -5139,28 +6030,32 @@ service cloud.firestore {
                     if (autoplay) ytRadioPlayer.loadPlaylist(payload);
                     else ytRadioPlayer.cuePlaylist(payload);
                     setTimeout(() => {
+                        if (myToken !== radioLoadToken) return;
                         try {
                             ytRadioPlayer.setLoop(true);
-                            ytRadioPlayer.setShuffle(radioShuffle);
+                            if (radioShuffle) ytRadioPlayer.setShuffle(true);
                         } catch {}
-                    }, 600);
+                    }, 900);
                 }
+
                 radioBuffering = autoplay;
                 radioStatusMsg = autoplay ? "Sintonizando estação..." : "Estação carregada";
                 updateRadioUI();
 
-                // Se após 2.6s o navegador móvel tiver bloqueado o autoplay, abre o mini-player para 1 toque
+                // Watchdog corrigido: se em 3.5s ainda NÃO entrou em PLAYING, destrava o estado e orienta o toque direto
                 if (autoplay) {
                     setTimeout(() => {
-                        if (!radioIsPlaying && !radioBuffering && loadedRadioListId === listId) {
+                        if (myToken !== radioLoadToken) return;
+                        if (!radioIsPlaying) {
+                            radioBuffering = false;
                             window.app.toggleYtVideoDock(true);
-                            radioStatusMsg = "Toque no play do mini-player YT para liberar o áudio no navegador.";
+                            radioStatusMsg = "Toque no play dentro do Player YT (canto inferior) ou clique em 🔄 Recarregar.";
                             updateRadioUI();
                         }
-                    }, 2600);
+                    }, 3500);
                 }
             } catch {
-                window.app.toggleYtVideoDock(true);
+                mountDirectEmbedFallback(listId, autoplay);
             }
         }
 
@@ -5684,6 +6579,604 @@ service cloud.firestore {
             }
         }
 
+
+        // =========================================================
+        // 21.5. MÓDULO 12: BOARDGAMES (PRATELEIRA, PLACAR, LUGARES & DADO)
+        // =========================================================
+        const BG_WEIGHT_META = {
+            light:  { label: "Leve",   short: "🟢 Leve",   cls: "diff-easy" },
+            medium: { label: "Médio",  short: "🟡 Médio",  cls: "diff-medium" },
+            heavy:  { label: "Pesado", short: "🔴 Pesado", cls: "diff-hard" }
+        };
+
+        const BG_STATUS_META = {
+            owned:    { label: "Na Prateleira", cls: "badge-emerald", icon: "🪵" },
+            wishlist: { label: "Quero Comprar", cls: "badge-amber",   icon: "✨" },
+            borrowed: { label: "Emprestado",    cls: "badge-sky",     icon: "🤝" }
+        };
+
+        const BG_PLACE_META = {
+            home:    { label: "Em Casa",        icon: "🏠" },
+            luderia: { label: "Luderia",        icon: "🎲" },
+            cafe:    { label: "Café / Bar",     icon: "☕" },
+            friends: { label: "Casa de Amigos", icon: "🛋️" },
+            store:   { label: "Loja / Evento",  icon: "🏪" }
+        };
+
+        function ensureBgState() {
+            if (!state.boardgames || typeof state.boardgames !== "object") {
+                state.boardgames = createDefaultBoardgamesSeed();
+            }
+            if (!Array.isArray(state.boardgames.games)) state.boardgames.games = [];
+            if (!Array.isArray(state.boardgames.plays)) state.boardgames.plays = [];
+            if (!Array.isArray(state.boardgames.places)) state.boardgames.places = [];
+            return state.boardgames;
+        }
+
+        function formatBgDateBR(dateStr) {
+            if (!dateStr) return "--";
+            const parts = String(dateStr).split("-");
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
+        }
+
+        function getBgGameStats(gameId) {
+            const bg = ensureBgState();
+            const plays = bg.plays
+                .filter(p => p.gameId === gameId)
+                .sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
+            const lastPlayed = plays[0]?.date || "";
+            const winsByPlayer = {};
+            let bestScore = null;
+            let bestScoreHolder = "";
+            let coopWins = 0;
+
+            plays.forEach(p => {
+                if (p.isCoop) {
+                    if (p.coopWon) coopWins++;
+                } else {
+                    (p.players || []).forEach(pl => {
+                        const nm = String(pl.name || "").trim();
+                        if (!nm) return;
+                        if (pl.isWinner) winsByPlayer[nm] = (winsByPlayer[nm] || 0) + 1;
+                        if (pl.score !== "" && pl.score !== null && pl.score !== undefined && !Number.isNaN(Number(pl.score))) {
+                            const sc = Number(pl.score);
+                            if (bestScore === null || sc > bestScore) {
+                                bestScore = sc;
+                                bestScoreHolder = nm;
+                            }
+                        }
+                    });
+                }
+            });
+
+            const sortedLeaders = Object.entries(winsByPlayer).sort((a, b) => b[1] - a[1]);
+            const topLeader = sortedLeaders.length > 0 ? { name: sortedLeaders[0][0], wins: sortedLeaders[0][1] } : null;
+
+            return {
+                playCount: plays.length,
+                lastPlayed,
+                plays,
+                winsByPlayer,
+                sortedLeaders,
+                topLeader,
+                bestScore,
+                bestScoreHolder,
+                coopWins
+            };
+        }
+
+        function buildBgCoverMarkup(game, heightCls = "h-48") {
+            const col = game.color || "#7852ee";
+            if (game.image) {
+                return `
+                    <div class="bg-box-cover ${heightCls} w-full relative" style="background-color:${col};">
+                        <img src="${esc(game.image)}" alt="${esc(game.name)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="hidden w-full h-full flex-col items-center justify-center text-center p-3 text-white" style="background: linear-gradient(145deg, ${col}, color-mix(in srgb, ${col} 45%, #000));">
+                            <span class="text-2xl mb-1 opacity-85">🎲</span>
+                            <span class="font-bold text-sm leading-tight drop-shadow">${esc(game.name)}</span>
+                        </div>
+                        <div class="bg-box-spine"></div>
+                    </div>
+                `;
+            }
+            return `
+                <div class="bg-box-cover ${heightCls} w-full flex flex-col items-center justify-center text-center p-3.5 text-white relative" style="background: linear-gradient(145deg, ${col} 0%, color-mix(in srgb, ${col} 45%, #09090b) 100%);">
+                    <div class="text-3xl mb-1.5 opacity-90 drop-shadow">🎲</div>
+                    <div class="font-bold text-sm sm:text-base leading-tight drop-shadow line-clamp-3">${esc(game.name)}</div>
+                    ${game.category ? `<div class="mt-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/30 backdrop-blur-sm max-w-full truncate">${esc(game.category)}</div>` : ""}
+                    <div class="bg-box-spine"></div>
+                </div>
+            `;
+        }
+
+        function renderBgShelf() {
+            const bg = ensureBgState();
+            const games = bg.games;
+            const plays = bg.plays;
+
+            // Mini KPIs
+            const statsEl = document.getElementById("bgCollectionStats");
+            if (statsEl) {
+                const ownedCnt = games.filter(g => g.status === "owned").length;
+                const wishCnt = games.filter(g => g.status === "wishlist").length;
+                let mostPlayedName = "--";
+                let mostPlayedCnt = 0;
+                games.forEach(g => {
+                    const c = plays.filter(p => p.gameId === g.id).length;
+                    if (c > mostPlayedCnt) { mostPlayedCnt = c; mostPlayedName = g.name; }
+                });
+                statsEl.innerHTML = `
+                    <div class="theme-surface-card p-3">
+                        <div class="text-[10px] uppercase tracking-wider theme-muted font-bold">Na Prateleira</div>
+                        <div class="text-xl font-bold theme-text mono mt-0.5">${ownedCnt} <span class="text-[11px] font-normal theme-muted">jogos</span></div>
+                    </div>
+                    <div class="theme-surface-card p-3">
+                        <div class="text-[10px] uppercase tracking-wider theme-muted font-bold">Partidas Jogadas</div>
+                        <div class="text-xl font-bold theme-accent-text mono mt-0.5">${plays.length}</div>
+                    </div>
+                    <div class="theme-surface-card p-3">
+                        <div class="text-[10px] uppercase tracking-wider theme-muted font-bold">Quero Comprar</div>
+                        <div class="text-xl font-bold theme-text mono mt-0.5">${wishCnt}</div>
+                    </div>
+                    <div class="theme-surface-card p-3">
+                        <div class="text-[10px] uppercase tracking-wider theme-muted font-bold">Mais Jogado</div>
+                        <div class="text-xs sm:text-sm font-bold theme-text truncate mt-1.5" title="${esc(mostPlayedName)}">${mostPlayedCnt > 0 ? `${esc(mostPlayedName)} (${mostPlayedCnt}x)` : "Nenhum ainda"}</div>
+                    </div>
+                `;
+            }
+
+            // Filtros e ordenação
+            const q = (document.getElementById("bgSearchInput")?.value || "").trim().toLowerCase();
+            const statusF = document.getElementById("bgStatusFilter")?.value || "all";
+            const playersF = document.getElementById("bgPlayersFilter")?.value || "all";
+            const weightF = document.getElementById("bgWeightFilter")?.value || "all";
+            const sortBy = document.getElementById("bgSortSelect")?.value || "recent";
+
+            const enriched = games.map(g => ({ game: g, stats: getBgGameStats(g.id) }));
+            const filtered = enriched.filter(({ game: g }) => {
+                if (statusF !== "all" && g.status !== statusF) return false;
+                if (weightF !== "all" && g.weight !== weightF) return false;
+                if (playersF !== "all") {
+                    const pNum = parseInt(playersF, 10);
+                    if (pNum === 2 && !(g.minPlayers <= 2 && g.maxPlayers >= 2)) return false;
+                    if (pNum >= 3 && g.maxPlayers < pNum) return false;
+                }
+                if (!q) return true;
+                return `${g.name} ${g.category} ${g.notes}`.toLowerCase().includes(q);
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === "most_played") return b.stats.playCount - a.stats.playCount || a.game.name.localeCompare(b.game.name);
+                if (sortBy === "rating") return b.game.rating - a.game.rating || b.stats.playCount - a.stats.playCount;
+                if (sortBy === "alpha") return a.game.name.localeCompare(b.game.name);
+                if (sortBy === "dusty") {
+                    const da = a.stats.lastPlayed || "0000-00-00";
+                    const db = b.stats.lastPlayed || "0000-00-00";
+                    return da.localeCompare(db);
+                }
+                return (b.game.createdAt || 0) - (a.game.createdAt || 0);
+            });
+
+            const cont = document.getElementById("bgShelfContainer");
+            if (!cont) return;
+
+            if (filtered.length === 0) {
+                cont.innerHTML = `
+                    <div class="theme-surface-card p-10 text-center space-y-3">
+                        <div class="text-4xl">🎲</div>
+                        <p class="text-sm font-bold theme-text">Nenhum jogo encontrado nesta prateleira</p>
+                        <p class="text-xs theme-muted">Adicione seus boardgames com imagem de capa para montar a estante do casal!</p>
+                        <button onclick="app.openBgGameModal()" class="btn-primary px-4 py-2 text-xs font-bold">+ Adicionar Primeiro Jogo</button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Divide em prateleiras (fileiras de 4 jogos no desktop / empilhado responsivo)
+            const perShelf = window.innerWidth >= 1024 ? 4 : (window.innerWidth >= 640 ? 3 : 2);
+            const shelves = [];
+            for (let i = 0; i < filtered.length; i += perShelf) {
+                shelves.push(filtered.slice(i, i + perShelf));
+            }
+
+            cont.innerHTML = shelves.map((row) => `
+                <div class="space-y-0">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 px-1 sm:px-2 pb-1.5 items-end">
+                        ${row.map(({ game: g, stats }) => {
+                            const st = BG_STATUS_META[g.status] || BG_STATUS_META.owned;
+                            const wt = BG_WEIGHT_META[g.weight] || BG_WEIGHT_META.medium;
+                            const stars = "★".repeat(g.rating) + "☆".repeat(5 - g.rating);
+                            const playersText = g.minPlayers === g.maxPlayers ? `${g.minPlayers} jog.` : `${g.minPlayers}–${g.maxPlayers} jog.`;
+                            const leaderText = g.isCoop
+                                ? (stats.playCount > 0 ? `🤝 ${stats.coopWins}/${stats.playCount} vit.` : "Cooperativo")
+                                : (stats.topLeader ? `👑 ${esc(stats.topLeader.name)} (${stats.topLeader.wins})` : "Sem partidas");
+                            return `
+                                <div class="theme-surface-card bg-box-card overflow-hidden flex flex-col">
+                                    <div onclick="app.openBgGameDetail('${g.id}')" class="cursor-pointer relative group">
+                                        ${buildBgCoverMarkup(g, "h-40 sm:h-48")}
+                                        <span class="${st.cls} text-[9px] font-bold px-2 py-0.5 rounded-full absolute top-2 right-2 backdrop-blur-sm shadow">${st.icon} ${st.label}</span>
+                                        ${g.isCoop ? `<span class="badge-sky text-[9px] font-bold px-1.5 py-0.5 rounded-full absolute top-2 left-3 backdrop-blur-sm">Co-op</span>` : ""}
+                                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-2.5 pb-2 pt-6 flex items-end justify-between gap-1">
+                                            <span class="text-[11px] font-bold text-amber-300 tracking-tighter">${stars}</span>
+                                            <span class="text-[10px] mono font-bold text-white/95 bg-black/45 px-1.5 py-0.5 rounded">${stats.playCount}x</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-2.5 sm:p-3 flex-1 flex flex-col gap-1.5">
+                                        <button onclick="app.openBgGameDetail('${g.id}')" class="text-left font-bold text-xs sm:text-sm theme-text leading-tight line-clamp-2 hover:underline">${esc(g.name)}</button>
+                                        <div class="flex flex-wrap items-center gap-1 text-[10px] theme-muted">
+                                            <span>👥 ${playersText}</span>
+                                            <span>•</span>
+                                            <span>⏱ ${g.durationMin}m</span>
+                                            <span class="${wt.cls} px-1.5 py-0.2 rounded-full font-bold text-[9px] ml-auto">${wt.label}</span>
+                                        </div>
+                                        <div class="text-[10px] theme-muted flex items-center justify-between gap-1 pt-1 border-t theme-border mt-auto">
+                                            <span class="truncate font-semibold theme-text">${leaderText}</span>
+                                            <span class="mono shrink-0" title="Última vez jogado">${stats.lastPlayed ? formatBgDateBR(stats.lastPlayed).slice(0, 5) : "--"}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-1 pt-1">
+                                            <button onclick="app.openBgPlayModal(null, '${g.id}')" class="flex-1 btn-secondary py-1 text-[10px] font-bold" title="Registrar partida deste jogo">🏆 + Partida</button>
+                                            <button onclick="app.openBgGameModal('${g.id}')" class="btn-ghost p-1 text-xs" title="Editar jogo">✏️</button>
+                                            <button onclick="app.deleteBgGame('${g.id}')" class="btn-danger-ghost p-1 text-xs" title="Excluir jogo">🗑️</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+                    <div class="bg-shelf-plank w-full"></div>
+                </div>
+            `).join("");
+        }
+
+        function renderBgPlays() {
+            const bg = ensureBgState();
+            const plays = [...bg.plays].sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
+
+            // 1. Placar Geral Acumulado
+            const playerStats = {};
+            let coopTotal = 0;
+            let coopWins = 0;
+
+            plays.forEach(p => {
+                if (p.isCoop) {
+                    coopTotal++;
+                    if (p.coopWon) coopWins++;
+                }
+                (p.players || []).forEach(pl => {
+                    const name = String(pl.name || "").trim();
+                    if (!name) return;
+                    const key = name.toLowerCase();
+                    if (!playerStats[key]) {
+                        playerStats[key] = { name, wins: 0, played: 0, compPlayed: 0 };
+                    }
+                    playerStats[key].played++;
+                    if (!p.isCoop) {
+                        playerStats[key].compPlayed++;
+                        if (pl.isWinner) playerStats[key].wins++;
+                    }
+                });
+            });
+
+            const ranking = Object.values(playerStats).sort((a, b) => b.wins - a.wins || b.played - a.played);
+            const medals = ["🥇", "🥈", "🥉"];
+            const totalCompWins = ranking.reduce((acc, r) => acc + r.wins, 0);
+
+            const sbEl = document.getElementById("bgScoreboardSummary");
+            if (sbEl) {
+                if (plays.length === 0) {
+                    sbEl.innerHTML = `<p class="text-xs theme-muted italic text-center py-3">Nenhuma partida registrada ainda. Clique em "+ Registrar Partida" para abrir o placar do casal!</p>`;
+                } else {
+                    const rankCards = ranking.length === 0
+                        ? ""
+                        : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            ${ranking.map((r, idx) => {
+                                const wr = r.compPlayed > 0 ? Math.round((r.wins / r.compPlayed) * 100) : 0;
+                                const share = totalCompWins > 0 ? Math.round((r.wins / totalCompWins) * 100) : 0;
+                                return `
+                                    <div class="theme-sub-card p-3.5 space-y-2 ${idx === 0 && r.wins > 0 ? "border" : ""}" style="${idx === 0 && r.wins > 0 ? "border-color: var(--accent);" : ""}">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="text-lg shrink-0">${medals[idx] || "🎮"}</span>
+                                                <span class="font-bold text-sm theme-text truncate">${esc(r.name)}</span>
+                                            </div>
+                                            <span class="tag-pill mono text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0">${r.wins} vit.</span>
+                                        </div>
+                                        <div class="flex items-center justify-between text-[11px] theme-muted">
+                                            <span>${r.played} partida(s)</span>
+                                            <span class="mono font-semibold">${wr}% vitórias</span>
+                                        </div>
+                                        <div class="w-full h-1.5 rounded-full theme-panel overflow-hidden">
+                                            <div class="h-full transition-all" style="width:${share}%; background-color:var(--accent);"></div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join("")}
+                           </div>`;
+
+                    const uniqueGames = new Set(plays.map(p => p.gameId || p.gameName)).size;
+                    const lastDate = plays[0]?.date ? formatBgDateBR(plays[0].date) : "--";
+                    const metaBar = `
+                        <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+                            <span class="theme-sub-card px-3 py-1.5">🎮 <strong>${plays.length}</strong> partidas</span>
+                            <span class="theme-sub-card px-3 py-1.5">🪵 <strong>${uniqueGames}</strong> jogos diferentes</span>
+                            <span class="theme-sub-card px-3 py-1.5">📅 Última: <strong class="mono">${lastDate}</strong></span>
+                            ${coopTotal > 0 ? `<span class="badge-emerald px-3 py-1.5 rounded-lg font-semibold">🤝 Cooperativos: ${coopWins}/${coopTotal} vitórias</span>` : ""}
+                        </div>
+                    `;
+                    sbEl.innerHTML = rankCards + metaBar;
+                }
+            }
+
+            // Popular selects de filtro (preservando seleção)
+            const gameFilterSel = document.getElementById("bgPlayFilterGame");
+            if (gameFilterSel) {
+                const prev = gameFilterSel.value || "all";
+                const gameOpts = bg.games.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
+                gameFilterSel.innerHTML = `<option value="all">Todos os jogos</option>` + gameOpts;
+                gameFilterSel.value = Array.from(gameFilterSel.options).some(o => o.value === prev) ? prev : "all";
+            }
+
+            const winFilterSel = document.getElementById("bgPlayFilterWinner");
+            if (winFilterSel) {
+                const prevW = winFilterSel.value || "all";
+                const names = ranking.map(r => r.name);
+                winFilterSel.innerHTML = `<option value="all">Todos os vencedores</option>`
+                    + names.map(n => `<option value="${esc(n)}">👑 ${esc(n)}</option>`).join("")
+                    + `<option value="__coop__">🤝 Partidas Cooperativas</option>`;
+                winFilterSel.value = Array.from(winFilterSel.options).some(o => o.value === prevW) ? prevW : "all";
+            }
+
+            // Aplicar filtros na lista de partidas
+            const q = (document.getElementById("bgPlaySearchInput")?.value || "").trim().toLowerCase();
+            const fGame = gameFilterSel?.value || "all";
+            const fWinner = winFilterSel?.value || "all";
+
+            const filteredPlays = plays.filter(p => {
+                if (fGame !== "all" && p.gameId !== fGame) return false;
+                if (fWinner === "__coop__" && !p.isCoop) return false;
+                if (fWinner !== "all" && fWinner !== "__coop__") {
+                    const won = (p.players || []).some(pl => pl.isWinner && pl.name.toLowerCase() === fWinner.toLowerCase());
+                    if (!won) return false;
+                }
+                if (!q) return true;
+                const playersTxt = (p.players || []).map(pl => pl.name).join(" ");
+                return `${p.gameName} ${p.placeName} ${p.notes} ${playersTxt} ${formatBgDateBR(p.date)}`.toLowerCase().includes(q);
+            });
+
+            const listEl = document.getElementById("bgPlaysList");
+            if (!listEl) return;
+
+            if (filteredPlays.length === 0) {
+                listEl.innerHTML = `<div class="theme-surface-card p-8 text-center theme-muted text-sm">Nenhuma partida encontrada neste filtro.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filteredPlays.map(p => {
+                const gObj = bg.games.find(g => g.id === p.gameId);
+                const gameTitle = gObj?.name || p.gameName || "Jogo";
+                const col = gObj?.color || "#7852ee";
+                const thumb = gObj?.image
+                    ? `<img src="${esc(gObj.image)}" alt="${esc(gameTitle)}" class="w-14 h-16 rounded-lg object-cover shrink-0 border theme-border">`
+                    : `<div class="w-14 h-16 rounded-lg shrink-0 flex items-center justify-center text-xl text-white font-bold" style="background:${col};">🎲</div>`;
+
+                const outcomeBadge = p.isCoop
+                    ? (p.coopWon
+                        ? `<span class="badge-emerald text-[10px] font-bold px-2 py-0.5 rounded-full">🎉 Vitória Co-op</span>`
+                        : `<span class="badge-red text-[10px] font-bold px-2 py-0.5 rounded-full">💀 Derrota Co-op</span>`)
+                    : "";
+
+                const playersPills = (p.players || []).map(pl => {
+                    const hasScore = pl.score !== "" && pl.score !== null && pl.score !== undefined;
+                    return `
+                        <span class="${pl.isWinner ? "tag-pill font-bold" : "theme-sub-card theme-text"} px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1.5">
+                            ${pl.isWinner ? "👑" : ""}
+                            <span>${esc(pl.name)}</span>
+                            ${hasScore ? `<strong class="mono">${esc(pl.score)} pts</strong>` : ""}
+                        </span>
+                    `;
+                }).join("");
+
+                return `
+                    <div class="theme-surface-card p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 items-start">
+                        <div class="flex items-start gap-3 w-full sm:w-auto flex-1 min-w-0">
+                            ${thumb}
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <h4 class="font-bold text-sm sm:text-base theme-text truncate">${esc(gameTitle)}</h4>
+                                    ${outcomeBadge}
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 text-[11px] theme-muted">
+                                    <span class="mono font-semibold theme-accent-text">📅 ${formatBgDateBR(p.date)}</span>
+                                    ${p.placeName ? `<span>• 📍 ${esc(p.placeName)}</span>` : ""}
+                                    ${p.durationMin ? `<span>• ⏱ ${p.durationMin} min</span>` : ""}
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 pt-1">${playersPills}</div>
+                                ${p.notes ? `<p class="text-xs theme-muted italic pt-0.5">"${esc(p.notes)}"</p>` : ""}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0 self-end sm:self-start">
+                            <button onclick="app.openBgPlayModal('${p.id}')" class="btn-ghost p-1.5 text-xs" title="Editar partida">✏️</button>
+                            <button onclick="app.deleteBgPlay('${p.id}')" class="btn-danger-ghost p-1.5 text-xs" title="Excluir partida">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderBgPlaces() {
+            const bg = ensureBgState();
+            const places = [...bg.places].sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || a.name.localeCompare(b.name));
+            const grid = document.getElementById("bgPlacesGrid");
+            if (!grid) return;
+
+            if (places.length === 0) {
+                grid.innerHTML = `<div class="col-span-full theme-surface-card p-8 text-center theme-muted text-sm">Nenhum lugar cadastrado ainda. Cadastre sua mesa de casa, luderias e cafés favoritos!</div>`;
+                return;
+            }
+
+            grid.innerHTML = places.map(pl => {
+                const meta = BG_PLACE_META[pl.type] || BG_PLACE_META.luderia;
+                const playsHere = bg.plays
+                    .filter(p => p.placeId === pl.id || (p.placeName && p.placeName.toLowerCase() === pl.name.toLowerCase()))
+                    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                const lastVisit = playsHere[0]?.date ? formatBgDateBR(playsHere[0].date) : "Nunca visitado";
+
+                return `
+                    <div class="theme-surface-card p-4 flex flex-col gap-2.5 ${pl.favorite ? "border" : ""}" style="${pl.favorite ? "border-color: var(--accent);" : ""}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-xl shrink-0">${meta.icon}</span>
+                                <div class="min-w-0">
+                                    <h4 class="font-bold text-sm theme-text truncate">${pl.favorite ? "⭐ " : ""}${esc(pl.name)}</h4>
+                                    <span class="text-[10px] theme-muted">${meta.label}${pl.fee ? ` • ${esc(pl.fee)}` : ""}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="app.openBgPlaceModal('${pl.id}')" class="btn-ghost p-1 text-xs">✏️</button>
+                                <button onclick="app.deleteBgPlace('${pl.id}')" class="btn-danger-ghost p-1 text-xs">🗑️</button>
+                            </div>
+                        </div>
+
+                        ${pl.address ? `<div class="text-xs theme-muted">📌 ${esc(pl.address)}</div>` : ""}
+                        ${pl.notes ? `<p class="text-xs theme-muted flex-1">${esc(pl.notes)}</p>` : `<div class="flex-1"></div>`}
+
+                        <div class="theme-sub-card px-2.5 py-2 flex items-center justify-between text-[11px]">
+                            <span class="theme-text font-semibold">🎲 ${playsHere.length} partida(s)</span>
+                            <span class="theme-muted mono">${lastVisit}</span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <button onclick="app.openBgPlayModal(null, null, '${pl.id}')" class="flex-1 btn-secondary py-1.5 text-xs font-bold">+ Partida aqui</button>
+                            ${pl.link ? `<a href="${esc(pl.link)}" target="_blank" rel="noopener noreferrer" class="btn-primary px-3 py-1.5 text-xs font-bold">Mapa ↗</a>` : ""}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function getBgDiceEligibleGames() {
+            const bg = ensureBgState();
+            const ownedOnly = document.getElementById("bgDiceOwnedOnly")?.checked !== false;
+            const playersVal = document.getElementById("bgDicePlayers")?.value || "any";
+            const maxTimeVal = document.getElementById("bgDiceMaxTime")?.value || "any";
+            const weightVal = document.getElementById("bgDiceWeight")?.value || "any";
+
+            return bg.games.filter(g => {
+                if (ownedOnly && g.status !== "owned") return false;
+                if (weightVal !== "any" && g.weight !== weightVal) return false;
+                if (maxTimeVal !== "any" && g.durationMin > parseInt(maxTimeVal, 10)) return false;
+                if (playersVal !== "any") {
+                    const p = parseInt(playersVal, 10);
+                    if (p === 5) {
+                        if (g.maxPlayers < 5) return false;
+                    } else if (!(g.minPlayers <= p && g.maxPlayers >= p)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+        }
+
+        function renderBgDicePool() {
+            const eligible = getBgDiceEligibleGames();
+            const cntEl = document.getElementById("bgDiceEligibleCount");
+            if (cntEl) cntEl.textContent = String(eligible.length);
+            const listEl = document.getElementById("bgDiceCandidatesList");
+            if (listEl) {
+                if (eligible.length === 0) {
+                    listEl.innerHTML = `<span class="text-[11px] theme-muted italic">Nenhum jogo bate com esses filtros.</span>`;
+                } else {
+                    listEl.innerHTML = eligible.map(g => `<span class="theme-sub-card px-2 py-0.5 text-[11px] theme-text">${esc(g.name)}</span>`).join("");
+                }
+            }
+        }
+
+        function renderBgDiceWinner(game) {
+            const box = document.getElementById("bgDiceResultCard");
+            if (!box || !game) return;
+            const stats = getBgGameStats(game.id);
+            const wt = BG_WEIGHT_META[game.weight] || BG_WEIGHT_META.medium;
+            const playersText = game.minPlayers === game.maxPlayers ? `${game.minPlayers} jog.` : `${game.minPlayers}–${game.maxPlayers} jog.`;
+
+            box.classList.remove("hidden");
+            box.innerHTML = `
+                <div class="theme-sub-card p-4 flex flex-col sm:flex-row gap-4 items-center sm:items-stretch border-2 animate-slide-up" style="border-color: var(--accent);">
+                    <div class="w-28 shrink-0 rounded-xl overflow-hidden">${buildBgCoverMarkup(game, "h-36")}</div>
+                    <div class="flex-1 flex flex-col justify-between gap-2 text-center sm:text-left min-w-0">
+                        <div class="space-y-1">
+                            <div class="text-[10px] uppercase tracking-widest font-bold theme-accent-text">🎉 Jogo da Vez Escolhido!</div>
+                            <h4 class="font-bold text-lg theme-text leading-tight">${esc(game.name)}</h4>
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs theme-muted">
+                                <span>👥 ${playersText}</span>
+                                <span>•</span>
+                                <span>⏱ ${game.durationMin} min</span>
+                                <span class="${wt.cls} text-[10px] font-bold px-2 py-0.5 rounded-full">${wt.short}</span>
+                            </div>
+                            <div class="text-[11px] theme-muted pt-0.5">
+                                ${stats.playCount > 0
+                                    ? `Jogado ${stats.playCount}x • Última vez: <strong class="mono">${formatBgDateBR(stats.lastPlayed)}</strong>`
+                                    : "✨ Ainda não jogaram este jogo (ou sem partidas registradas)!"}
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-2 justify-center sm:justify-start">
+                            <button onclick="app.openBgPlayModal(null, '${game.id}')" class="btn-primary px-4 py-2 text-xs font-bold">🏆 Jogar &amp; Registrar Partida</button>
+                            <button onclick="app.rollBoardgameDice()" class="btn-secondary px-3 py-2 text-xs font-semibold">🎲 Rolar Outro</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBoardgames() {
+            // Atualiza visual das sub-abas
+            document.querySelectorAll(".bg-subtab-btn").forEach(btn => {
+                const isAct = btn.dataset.bgtab === activeBgTab;
+                btn.className = `bg-subtab-btn px-3 py-2 text-xs font-bold shrink-0 ${isAct ? "btn-primary" : "btn-ghost"}`;
+            });
+            document.querySelectorAll(".bg-subview").forEach(el => {
+                el.classList.toggle("hidden", el.id !== `bgSub-${activeBgTab}`);
+            });
+
+            renderBgShelf();
+            renderBgPlays();
+            renderBgPlaces();
+            renderBgDicePool();
+        }
+
+        function appendBgPlayPlayerRow(name = "", score = "", isWinner = false) {
+            const cont = document.getElementById("bgPlayPlayersRows");
+            if (!cont) return;
+            const row = document.createElement("div");
+            row.className = "bg-play-player-row theme-sub-card p-2 flex items-center gap-2";
+            row.innerHTML = `
+                <input type="text" class="bg-pl-name flex-1 input-themed px-2.5 py-1.5 text-xs sm:text-sm" placeholder="Nome do jogador" value="${esc(name)}" required>
+                <input type="number" step="any" class="bg-pl-score w-20 sm:w-24 input-themed px-2 py-1.5 text-xs mono text-center" placeholder="Pts" value="${score !== "" && score !== null && score !== undefined ? esc(score) : ""}">
+                <label class="flex items-center gap-1 px-2 py-1.5 rounded-lg theme-panel border theme-border cursor-pointer text-xs select-none shrink-0" title="Marcar como vencedor">
+                    <input type="checkbox" class="bg-pl-win checkbox-accent" ${isWinner ? "checked" : ""}>
+                    <span>👑</span>
+                </label>
+                <button type="button" onclick="this.closest('.bg-play-player-row').remove()" class="btn-danger-ghost p-1 text-xs shrink-0" title="Remover jogador">✕</button>
+            `;
+            cont.appendChild(row);
+        }
+
+        function updateBgGameModalPreview() {
+            const box = document.getElementById("bgGamePreviewBox");
+            if (!box) return;
+            const imgData = document.getElementById("bgGameImageData")?.value || "";
+            const imgUrl = (document.getElementById("bgGameImageUrlInput")?.value || "").trim();
+            const finalImg = imgData || imgUrl;
+            const color = document.getElementById("bgGameColorInput")?.value || "#7852ee";
+            const name = (document.getElementById("bgGameNameInput")?.value || "").trim() || "Capa do Jogo";
+
+            box.style.background = finalImg ? color : `linear-gradient(145deg, ${color}, color-mix(in srgb, ${color} 45%, #000))`;
+            if (finalImg) {
+                box.innerHTML = `<img src="${esc(finalImg)}" alt="Prévia" class="w-full h-full object-cover"><div class="bg-box-spine"></div>`;
+            } else {
+                box.innerHTML = `<div class="flex flex-col items-center justify-center p-2 text-white"><span class="text-xl mb-1">🎲</span><span class="text-[11px] font-bold leading-tight line-clamp-3">${esc(name)}</span></div><div class="bg-box-spine"></div>`;
+            }
+        }
+
         // =========================================================
         // 22. CONTAS / PERFIS / LOGIN & RENDERIZAÇÃO GLOBAL
         // =========================================================
@@ -5751,6 +7244,7 @@ service cloud.firestore {
             renderPomodoro();
             renderVoiceNotes();
             renderEnergy();
+            renderBoardgames();
             updateRtdbStatusUI();
             updateSyncUI();
         }
@@ -5761,6 +7255,10 @@ service cloud.firestore {
             if (unsubscribeSnapshot) { try { unsubscribeSnapshot(); } catch {} unsubscribeSnapshot = null; }
             disconnectRtdbListeners();
             pausePomodoroTimer();
+            try { if (ytRadioReady && ytRadioPlayer) ytRadioPlayer.pauseVideo(); } catch {}
+            loadedRadioListId = "";
+            radioIsPlaying = false;
+            radioBuffering = false;
 
             // 2) Reseta estado de sincronização
             cloudReady = false;
@@ -5845,10 +7343,13 @@ service cloud.firestore {
                     renderCalendar();
                 } else if (modId === "radio") {
                     renderRadio();
+                    ensureYouTubeApi();
                 } else if (modId === "pomodoro") {
                     renderPomodoro();
                 } else if (modId === "voice") {
                     renderVoiceNotes();
+                } else if (modId === "boardgames") {
+                    renderBoardgames();
                 }
             },
             openMobileMore: () => {
@@ -6850,17 +8351,42 @@ service cloud.firestore {
                     dock.style.transform = "translateY(0)";
                     ensureYouTubeApi();
                 } else {
-                    dock.style.opacity = "0.01";
+                    dock.style.opacity = "0.02";
                     dock.style.pointerEvents = "none";
-                    dock.style.transform = "translateY(12px)";
+                    dock.style.transform = "translateY(16px)";
                 }
+            },
+            reloadRadioPlayer: () => {
+                const st = (state.radioStations || []).find(s => s.id === activeRadioStationId) || (state.radioStations || [])[0];
+                if (!st) {
+                    showToast("Adicione uma estação primeiro.", "warn");
+                    return;
+                }
+                activeRadioStationId = st.id;
+                window.app.toggleYtVideoDock(true);
+                destroyYtRadioPlayer();
+                radioApiFailed = false;
+                radioCurrentTitle = `Recarregando ${st.name}...`;
+                radioStatusMsg = "Reiniciando player do YouTube...";
+                updateRadioUI();
+                if (window.YT && window.YT.Player) {
+                    initYtRadioPlayer(st.listId, true);
+                } else {
+                    pendingRadioLoad = { listId: st.listId, autoplay: true };
+                    ensureYouTubeApi();
+                }
+            },
+            openCurrentStationOnYouTube: () => {
+                const st = (state.radioStations || []).find(s => s.id === activeRadioStationId) || (state.radioStations || [])[0];
+                const url = getStationYouTubeUrl(st?.listId || loadedRadioListId);
+                window.open(url, "_blank", "noopener,noreferrer");
             },
             openRadioStationModal: (editId = null) => {
                 const st = editId ? state.radioStations.find(x => x.id === editId) : null;
                 document.getElementById("radioStationModalTitle").textContent = st ? "Editar Estação" : "Nova Estação de Rádio (Playlist YT)";
                 document.getElementById("rsEditId").value = st?.id || "";
                 document.getElementById("rsNameInput").value = st?.name || "";
-                document.getElementById("rsUrlInput").value = st?.listId || "";
+                document.getElementById("rsUrlInput").value = st?.listId ? getStationYouTubeUrl(st.listId) : "";
                 document.getElementById("rsGenreInput").value = st?.genre || "";
                 document.getElementById("rsColorInput").value = st?.color || "#7852ee";
                 document.getElementById("radioStationModal").classList.remove("hidden");
@@ -6875,8 +8401,11 @@ service cloud.firestore {
                 const color = document.getElementById("rsColorInput").value || "#7852ee";
 
                 if (!listId) {
-                    showToast("Cole uma URL de playlist do YouTube (com ?list=PL...) ou o ID dela.", "warn");
+                    showToast("Cole uma URL de playlist do YouTube (?list=PL...) ou de vídeo/live.", "warn");
                     return;
+                }
+                if (/[?&]list=RD/i.test(rawUrl) && listId.startsWith("vid:")) {
+                    showToast("Mix automático (RD) é bloqueado fora do YT — salvamos o vídeo principal em loop!", "info");
                 }
                 if (editId) {
                     const idx = state.radioStations.findIndex(s => s.id === editId);
@@ -6913,6 +8442,7 @@ service cloud.firestore {
                     showToast("Adicione uma estação primeiro.", "warn");
                     return;
                 }
+                activeRadioStationId = st.id;
                 if (!ytRadioReady || !ytRadioPlayer) {
                     window.app.selectRadioStation(st.id, true);
                     return;
@@ -6923,11 +8453,24 @@ service cloud.firestore {
                     } else if (loadedRadioListId !== st.listId) {
                         loadPlaylistIntoPlayer(st.listId, true);
                     } else {
+                        if (!ytDockVisible) window.app.toggleYtVideoDock(true);
                         ytRadioPlayer.unMute();
                         ytRadioPlayer.setVolume(radioVolume);
                         ytRadioPlayer.playVideo();
+                        radioLoadToken++;
+                        const myTok = radioLoadToken;
                         radioBuffering = true;
+                        radioStatusMsg = "Iniciando reprodução...";
                         updateRadioUI();
+                        setTimeout(() => {
+                            if (myTok !== radioLoadToken) return;
+                            if (!radioIsPlaying) {
+                                radioBuffering = false;
+                                window.app.toggleYtVideoDock(true);
+                                radioStatusMsg = "Toque no play dentro do Player YT ou clique em 🔄 Recarregar.";
+                                updateRadioUI();
+                            }
+                        }, 3000);
                     }
                 } catch {
                     loadPlaylistIntoPlayer(st.listId, true);
@@ -7182,6 +8725,535 @@ service cloud.firestore {
                 a.click();
                 URL.revokeObjectURL(url);
                 showToast("Arquivo .TXT exportado com sucesso!", "success");
+            },
+
+            // --- Módulo 12: Boardgames ---
+            renderBoardgames,
+            setBgTab: (tab) => {
+                activeBgTab = ["shelf", "plays", "places", "dice"].includes(tab) ? tab : "shelf";
+                renderBoardgames();
+            },
+            updateBgGamePreview: () => updateBgGameModalPreview(),
+            onBgImageUrlInput: (val) => {
+                if (val.trim()) {
+                    const hid = document.getElementById("bgGameImageData");
+                    if (hid) hid.value = "";
+                }
+                updateBgGameModalPreview();
+            },
+            onBgImageFileSelected: (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxW = 360;
+                        const maxH = 440;
+                        let w = img.width;
+                        let h = img.height;
+                        const ratio = Math.min(maxW / w, maxH / h, 1);
+                        w = Math.round(w * ratio);
+                        h = Math.round(h * ratio);
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const compressed = canvas.toDataURL("image/jpeg", 0.74);
+                        document.getElementById("bgGameImageData").value = compressed;
+                        document.getElementById("bgGameImageUrlInput").value = "";
+                        updateBgGameModalPreview();
+                        showToast("Foto otimizada para a prateleira!", "success");
+                    };
+                    img.onerror = () => showToast("Não foi possível ler essa imagem.", "error");
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                event.target.value = "";
+            },
+            clearBgGameImage: () => {
+                document.getElementById("bgGameImageData").value = "";
+                document.getElementById("bgGameImageUrlInput").value = "";
+                updateBgGameModalPreview();
+            },
+            openBgGameModal: (editId = null) => {
+                const bg = ensureBgState();
+                const g = editId ? bg.games.find(x => x.id === editId) : null;
+                document.getElementById("bgGameModalTitle").textContent = g ? "✏️ Editar Jogo" : "🎲 Novo Jogo na Prateleira";
+                document.getElementById("bgGameEditId").value = g?.id || "";
+                document.getElementById("bgGameNameInput").value = g?.name || "";
+                document.getElementById("bgGameCategoryInput").value = g?.category || "";
+                document.getElementById("bgGameStatusInput").value = g?.status || "owned";
+                document.getElementById("bgGameMinPInput").value = g?.minPlayers || 2;
+                document.getElementById("bgGameMaxPInput").value = g?.maxPlayers || 4;
+                document.getElementById("bgGameDurInput").value = g?.durationMin || 45;
+                document.getElementById("bgGameWeightInput").value = g?.weight || "medium";
+                document.getElementById("bgGameRatingInput").value = String(g?.rating || 4);
+                document.getElementById("bgGameCoopInput").checked = Boolean(g?.isCoop);
+                document.getElementById("bgGameNotesInput").value = g?.notes || "";
+                document.getElementById("bgGameColorInput").value = g?.color || PROJECT_COLORS[bg.games.length % PROJECT_COLORS.length].hex;
+
+                const isDataUrl = Boolean(g?.image && g.image.startsWith("data:"));
+                document.getElementById("bgGameImageData").value = isDataUrl ? g.image : "";
+                document.getElementById("bgGameImageUrlInput").value = (!isDataUrl && g?.image) ? g.image : "";
+                updateBgGameModalPreview();
+                document.getElementById("bgGameModal").classList.remove("hidden");
+            },
+            saveBgGame: (e) => {
+                e.preventDefault();
+                const bg = ensureBgState();
+                const editId = document.getElementById("bgGameEditId").value;
+                const name = document.getElementById("bgGameNameInput").value.trim();
+                if (!name) return;
+
+                const imgData = document.getElementById("bgGameImageData").value;
+                const imgUrl = document.getElementById("bgGameImageUrlInput").value.trim();
+                const minP = Math.max(1, parseInt(document.getElementById("bgGameMinPInput").value, 10) || 2);
+                const maxP = Math.max(minP, parseInt(document.getElementById("bgGameMaxPInput").value, 10) || minP);
+
+                const payload = {
+                    id: editId || uid(),
+                    name,
+                    image: imgData || imgUrl,
+                    color: document.getElementById("bgGameColorInput").value || "#7852ee",
+                    category: document.getElementById("bgGameCategoryInput").value.trim(),
+                    status: document.getElementById("bgGameStatusInput").value,
+                    minPlayers: minP,
+                    maxPlayers: maxP,
+                    durationMin: Math.max(5, parseInt(document.getElementById("bgGameDurInput").value, 10) || 45),
+                    weight: document.getElementById("bgGameWeightInput").value,
+                    rating: Math.max(1, Math.min(5, parseInt(document.getElementById("bgGameRatingInput").value, 10) || 4)),
+                    isCoop: document.getElementById("bgGameCoopInput").checked,
+                    notes: document.getElementById("bgGameNotesInput").value.trim(),
+                    createdAt: editId ? (bg.games.find(x => x.id === editId)?.createdAt || Date.now()) : Date.now()
+                };
+
+                if (editId) {
+                    const idx = bg.games.findIndex(x => x.id === editId);
+                    if (idx !== -1) bg.games[idx] = payload;
+                } else {
+                    bg.games.unshift(payload);
+                }
+
+                commitUserMutation(editId ? "Editar boardgame" : "Novo boardgame na prateleira");
+                document.getElementById("bgGameModal").classList.add("hidden");
+                renderBoardgames();
+                showToast(editId ? "Jogo atualizado!" : "Jogo adicionado à prateleira!", "success");
+            },
+            deleteBgGame: async (id) => {
+                const bg = ensureBgState();
+                const g = bg.games.find(x => x.id === id);
+                if (!g) return;
+                const ok = await showConfirm("Remover da Prateleira", `Excluir "${g.name}" da coleção? (As partidas já registradas continuam no histórico.)`, "Excluir", true);
+                if (!ok) return;
+                bg.games = bg.games.filter(x => x.id !== id);
+                commitUserMutation("Excluir boardgame");
+                document.getElementById("bgGameDetailModal")?.classList.add("hidden");
+                renderBoardgames();
+            },
+            openBgGameDetail: (id) => {
+                const bg = ensureBgState();
+                const g = bg.games.find(x => x.id === id);
+                if (!g) return;
+                const stats = getBgGameStats(g.id);
+                const st = BG_STATUS_META[g.status] || BG_STATUS_META.owned;
+                const wt = BG_WEIGHT_META[g.weight] || BG_WEIGHT_META.medium;
+                const stars = "★".repeat(g.rating) + "☆".repeat(5 - g.rating);
+                const playersText = g.minPlayers === g.maxPlayers ? `${g.minPlayers} jog.` : `${g.minPlayers}–${g.maxPlayers} jog.`;
+
+                document.getElementById("bgDetailTitle").textContent = g.name;
+                const body = document.getElementById("bgDetailBody");
+                body.innerHTML = `
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <div class="w-36 mx-auto sm:mx-0 shrink-0 rounded-xl overflow-hidden">${buildBgCoverMarkup(g, "h-44")}</div>
+                        <div class="flex-1 space-y-2.5 min-w-0">
+                            <div class="flex flex-wrap gap-1.5">
+                                <span class="${st.cls} text-[10px] font-bold px-2 py-0.5 rounded-full">${st.icon} ${st.label}</span>
+                                <span class="${wt.cls} text-[10px] font-bold px-2 py-0.5 rounded-full">${wt.short}</span>
+                                ${g.isCoop ? `<span class="badge-sky text-[10px] font-bold px-2 py-0.5 rounded-full">🤝 Cooperativo</span>` : ""}
+                                ${g.category ? `<span class="tag-pill text-[10px] font-bold px-2 py-0.5 rounded-full">${esc(g.category)}</span>` : ""}
+                            </div>
+                            <div class="text-sm font-bold text-amber-400">${stars}</div>
+                            <div class="text-xs theme-muted flex flex-wrap gap-3">
+                                <span>👥 ${playersText}</span>
+                                <span>⏱ ~${g.durationMin} min</span>
+                                <span>🎮 ${stats.playCount} partida(s)</span>
+                            </div>
+                            <div class="text-xs theme-muted">
+                                Última jogatina: <strong class="mono theme-text">${stats.lastPlayed ? formatBgDateBR(stats.lastPlayed) : "Nunca registrado"}</strong>
+                            </div>
+                            ${stats.bestScore !== null ? `<div class="text-xs theme-muted">🏅 Recorde: <strong class="mono theme-accent-text">${stats.bestScore} pts</strong> (${esc(stats.bestScoreHolder)})</div>` : ""}
+                            ${g.notes ? `<p class="text-xs theme-text theme-sub-card p-2.5">${esc(g.notes)}</p>` : ""}
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button onclick="app.closeModal('bgGameDetailModal'); app.openBgPlayModal(null, '${g.id}')" class="btn-primary px-3.5 py-2 text-xs font-bold">🏆 + Registrar Partida</button>
+                                <button onclick="app.closeModal('bgGameDetailModal'); app.openBgGameModal('${g.id}')" class="btn-secondary px-3 py-2 text-xs font-semibold">✏️ Editar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${!g.isCoop && stats.sortedLeaders.length > 0 ? `
+                        <div class="theme-sub-card p-3 space-y-2">
+                            <div class="text-xs font-bold theme-text">👑 Placar neste jogo</div>
+                            <div class="flex flex-wrap gap-2">
+                                ${stats.sortedLeaders.map(([nm, w], i) => `<span class="${i === 0 ? "tag-pill font-bold" : "theme-panel border theme-border"} px-2.5 py-1 rounded-lg text-xs">${i === 0 ? "🥇 " : ""}${esc(nm)}: <strong class="mono">${w}</strong></span>`).join("")}
+                            </div>
+                        </div>
+                    ` : ""}
+
+                    <div class="space-y-2">
+                        <div class="text-xs font-bold uppercase tracking-wider theme-muted">Histórico deste jogo (${stats.plays.length})</div>
+                        ${stats.plays.length === 0
+                            ? `<p class="text-xs theme-muted italic">Nenhuma partida registrada para este jogo ainda.</p>`
+                            : stats.plays.slice(0, 10).map(p => `
+                                <div class="theme-sub-card p-2.5 flex items-center justify-between gap-2 text-xs">
+                                    <div class="min-w-0">
+                                        <div class="mono font-bold theme-accent-text">${formatBgDateBR(p.date)}${p.placeName ? ` • ${esc(p.placeName)}` : ""}</div>
+                                        <div class="theme-text truncate mt-0.5">
+                                            ${p.isCoop
+                                                ? (p.coopWon ? "🎉 Vitória Cooperativa" : "💀 Derrota Cooperativa")
+                                                : (p.players || []).map(pl => `${pl.isWinner ? "👑" : ""}${esc(pl.name)}${pl.score !== "" ? ` (${pl.score})` : ""}`).join(" vs ")}
+                                        </div>
+                                    </div>
+                                    <button onclick="app.closeModal('bgGameDetailModal'); app.openBgPlayModal('${p.id}')" class="btn-ghost p-1 text-xs shrink-0">✏️</button>
+                                </div>
+                            `).join("")}
+                    </div>
+                `;
+                document.getElementById("bgGameDetailModal").classList.remove("hidden");
+            },
+
+            // --- Partidas & Placar ---
+            openBgPlayModal: (editId = null, preselectGameId = null, preselectPlaceId = null) => {
+                const bg = ensureBgState();
+                const play = editId ? bg.plays.find(p => p.id === editId) : null;
+                document.getElementById("bgPlayModalTitle").textContent = play ? "✏️ Editar Partida" : "🏆 Registrar Partida";
+                document.getElementById("bgPlayEditId").value = play?.id || "";
+
+                // Select de Jogos
+                const gSel = document.getElementById("bgPlayGameSelect");
+                gSel.innerHTML = bg.games.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("")
+                    + `<option value="__custom__">+ Outro jogo (fora da coleção)</option>`;
+
+                if (play) {
+                    const exists = bg.games.some(g => g.id === play.gameId);
+                    gSel.value = exists ? play.gameId : "__custom__";
+                    document.getElementById("bgPlayCustomGameInput").value = exists ? "" : (play.gameName || "");
+                } else if (preselectGameId && bg.games.some(g => g.id === preselectGameId)) {
+                    gSel.value = preselectGameId;
+                    document.getElementById("bgPlayCustomGameInput").value = "";
+                } else {
+                    gSel.value = bg.games[0]?.id || "__custom__";
+                    document.getElementById("bgPlayCustomGameInput").value = "";
+                }
+                window.app.onBgPlayGameChange(Boolean(play));
+
+                // Data e duração
+                document.getElementById("bgPlayDateInput").value = play?.date || formatDateKey(new Date());
+                const selectedGame = bg.games.find(g => g.id === gSel.value);
+                document.getElementById("bgPlayDurationInput").value = play?.durationMin || selectedGame?.durationMin || "";
+
+                // Select de Lugares
+                const pSel = document.getElementById("bgPlayPlaceSelect");
+                pSel.innerHTML = `<option value="">-- Não informado --</option>`
+                    + bg.places.map(pl => `<option value="${pl.id}">${esc(pl.name)}</option>`).join("")
+                    + `<option value="__custom__">+ Outro lugar...</option>`;
+
+                if (play) {
+                    if (play.placeId && bg.places.some(pl => pl.id === play.placeId)) {
+                        pSel.value = play.placeId;
+                        document.getElementById("bgPlayCustomPlaceInput").value = "";
+                    } else if (play.placeName) {
+                        pSel.value = "__custom__";
+                        document.getElementById("bgPlayCustomPlaceInput").value = play.placeName;
+                    } else {
+                        pSel.value = "";
+                    }
+                } else if (preselectPlaceId && bg.places.some(pl => pl.id === preselectPlaceId)) {
+                    pSel.value = preselectPlaceId;
+                } else {
+                    const fav = bg.places.find(pl => pl.favorite) || bg.places[0];
+                    pSel.value = fav ? fav.id : "";
+                }
+                window.app.onBgPlayPlaceChange();
+
+                // Cooperativo
+                const coopCheck = document.getElementById("bgPlayCoopToggle");
+                coopCheck.checked = play ? Boolean(play.isCoop) : Boolean(selectedGame?.isCoop);
+                const coopRadios = document.querySelectorAll("input[name='bgCoopOutcome']");
+                coopRadios.forEach(r => { r.checked = (r.value === (play?.coopWon === false ? "loss" : "win")); });
+                window.app.onBgPlayCoopToggle();
+
+                // Jogadores (pré-preenchido com JP e Juba se for partida nova)
+                const rowsCont = document.getElementById("bgPlayPlayersRows");
+                rowsCont.innerHTML = "";
+                if (play && Array.isArray(play.players) && play.players.length > 0) {
+                    play.players.forEach(pl => appendBgPlayPlayerRow(pl.name, pl.score, pl.isWinner));
+                } else {
+                    appendBgPlayPlayerRow("JP", "", false);
+                    appendBgPlayPlayerRow("Juba", "", false);
+                }
+
+                document.getElementById("bgPlayNotesInput").value = play?.notes || "";
+                document.getElementById("bgPlayModal").classList.remove("hidden");
+            },
+            onBgPlayGameChange: (keepCoop = false) => {
+                const gSel = document.getElementById("bgPlayGameSelect");
+                const isCustom = gSel.value === "__custom__";
+                document.getElementById("bgPlayCustomGameWrap")?.classList.toggle("hidden", !isCustom);
+                if (!isCustom && !keepCoop) {
+                    const g = ensureBgState().games.find(x => x.id === gSel.value);
+                    if (g) {
+                        document.getElementById("bgPlayCoopToggle").checked = Boolean(g.isCoop);
+                        window.app.onBgPlayCoopToggle();
+                        const durEl = document.getElementById("bgPlayDurationInput");
+                        if (durEl && !durEl.value) durEl.value = g.durationMin || "";
+                    }
+                }
+            },
+            onBgPlayPlaceChange: () => {
+                const pSel = document.getElementById("bgPlayPlaceSelect");
+                document.getElementById("bgPlayCustomPlaceWrap")?.classList.toggle("hidden", pSel.value !== "__custom__");
+            },
+            onBgPlayCoopToggle: () => {
+                const isCoop = Boolean(document.getElementById("bgPlayCoopToggle")?.checked);
+                document.getElementById("bgPlayCoopOutcomeWrap")?.classList.toggle("hidden", !isCoop);
+                document.getElementById("bgBtnAutoWinner")?.classList.toggle("hidden", isCoop);
+            },
+            addBgPlayPlayerRow: () => {
+                appendBgPlayPlayerRow("", "", false);
+            },
+            autoDetectBgPlayWinner: () => {
+                const rows = Array.from(document.querySelectorAll(".bg-play-player-row"));
+                let maxScore = -Infinity;
+                rows.forEach(r => {
+                    const val = r.querySelector(".bg-pl-score")?.value;
+                    if (val !== "" && val !== undefined && !Number.isNaN(Number(val))) {
+                        maxScore = Math.max(maxScore, Number(val));
+                    }
+                });
+                if (maxScore === -Infinity) {
+                    showToast("Digite as pontuações primeiro para detectar quem venceu.", "warn");
+                    return;
+                }
+                rows.forEach(r => {
+                    const val = r.querySelector(".bg-pl-score")?.value;
+                    const cb = r.querySelector(".bg-pl-win");
+                    if (cb) cb.checked = (val !== "" && Number(val) === maxScore);
+                });
+                showToast("Maior pontuação marcada como vencedora!", "success");
+            },
+            saveBgPlay: (e) => {
+                e.preventDefault();
+                const bg = ensureBgState();
+                const editId = document.getElementById("bgPlayEditId").value;
+                const gSelVal = document.getElementById("bgPlayGameSelect").value;
+                let gameId = "";
+                let gameName = "";
+
+                if (gSelVal === "__custom__") {
+                    gameName = document.getElementById("bgPlayCustomGameInput").value.trim();
+                    if (!gameName) {
+                        showToast("Informe o nome do jogo jogado.", "warn");
+                        return;
+                    }
+                } else {
+                    const gObj = bg.games.find(g => g.id === gSelVal);
+                    gameId = gObj?.id || "";
+                    gameName = gObj?.name || "Jogo";
+                }
+
+                const date = document.getElementById("bgPlayDateInput").value || formatDateKey(new Date());
+                const durationMin = parseInt(document.getElementById("bgPlayDurationInput").value, 10) || 0;
+                const pSelVal = document.getElementById("bgPlayPlaceSelect").value;
+                let placeId = "";
+                let placeName = "";
+                if (pSelVal === "__custom__") {
+                    placeName = document.getElementById("bgPlayCustomPlaceInput").value.trim();
+                } else if (pSelVal) {
+                    const plObj = bg.places.find(pl => pl.id === pSelVal);
+                    placeId = plObj?.id || "";
+                    placeName = plObj?.name || "";
+                }
+
+                const isCoop = Boolean(document.getElementById("bgPlayCoopToggle").checked);
+                const coopWon = document.querySelector("input[name='bgCoopOutcome']:checked")?.value !== "loss";
+
+                const players = Array.from(document.querySelectorAll(".bg-play-player-row")).map(r => {
+                    const nm = (r.querySelector(".bg-pl-name")?.value || "").trim();
+                    const scRaw = r.querySelector(".bg-pl-score")?.value;
+                    const win = Boolean(r.querySelector(".bg-pl-win")?.checked);
+                    return {
+                        name: nm,
+                        score: scRaw === "" || scRaw === undefined ? "" : Number(scRaw),
+                        isWinner: isCoop ? coopWon : win
+                    };
+                }).filter(pl => pl.name);
+
+                if (players.length === 0) {
+                    showToast("Adicione pelo menos um jogador na partida.", "warn");
+                    return;
+                }
+
+                // Se competitivo, ninguém foi marcado com coroa mas há pontuações, detecta automaticamente o maior
+                if (!isCoop && !players.some(pl => pl.isWinner)) {
+                    const scored = players.filter(pl => pl.score !== "" && !Number.isNaN(pl.score));
+                    if (scored.length > 0) {
+                        const maxS = Math.max(...scored.map(pl => pl.score));
+                        players.forEach(pl => { if (pl.score === maxS) pl.isWinner = true; });
+                    }
+                }
+
+                const payload = {
+                    id: editId || uid(),
+                    gameId,
+                    gameName,
+                    date,
+                    durationMin,
+                    placeId,
+                    placeName,
+                    isCoop,
+                    coopWon,
+                    players,
+                    notes: document.getElementById("bgPlayNotesInput").value.trim(),
+                    createdAt: editId ? (bg.plays.find(p => p.id === editId)?.createdAt || Date.now()) : Date.now()
+                };
+
+                if (editId) {
+                    const idx = bg.plays.findIndex(p => p.id === editId);
+                    if (idx !== -1) bg.plays[idx] = payload;
+                } else {
+                    bg.plays.unshift(payload);
+                }
+
+                commitUserMutation(editId ? "Editar partida de boardgame" : "Nova partida de boardgame");
+                document.getElementById("bgPlayModal").classList.add("hidden");
+                renderBoardgames();
+                showToast("Partida salva no placar!", "success");
+            },
+            deleteBgPlay: async (id) => {
+                const ok = await showConfirm("Excluir Partida", "Remover esta partida do histórico e do placar?", "Excluir", true);
+                if (!ok) return;
+                const bg = ensureBgState();
+                bg.plays = bg.plays.filter(p => p.id !== id);
+                commitUserMutation("Excluir partida de boardgame");
+                renderBoardgames();
+            },
+
+            // --- Lugares para Jogar ---
+            openBgPlaceModal: (editId = null) => {
+                const bg = ensureBgState();
+                const pl = editId ? bg.places.find(x => x.id === editId) : null;
+                document.getElementById("bgPlaceModalTitle").textContent = pl ? "✏️ Editar Lugar" : "📍 Novo Lugar para Jogar";
+                document.getElementById("bgPlaceEditId").value = pl?.id || "";
+                document.getElementById("bgPlaceNameInput").value = pl?.name || "";
+                document.getElementById("bgPlaceTypeInput").value = pl?.type || "luderia";
+                document.getElementById("bgPlaceFeeInput").value = pl?.fee || "";
+                document.getElementById("bgPlaceAddressInput").value = pl?.address || "";
+                document.getElementById("bgPlaceLinkInput").value = pl?.link || "";
+                document.getElementById("bgPlaceNotesInput").value = pl?.notes || "";
+                document.getElementById("bgPlaceFavInput").checked = Boolean(pl?.favorite);
+                document.getElementById("bgPlaceModal").classList.remove("hidden");
+            },
+            saveBgPlace: (e) => {
+                e.preventDefault();
+                const bg = ensureBgState();
+                const editId = document.getElementById("bgPlaceEditId").value;
+                const name = document.getElementById("bgPlaceNameInput").value.trim();
+                if (!name) return;
+
+                const payload = {
+                    id: editId || uid(),
+                    name,
+                    type: document.getElementById("bgPlaceTypeInput").value,
+                    fee: document.getElementById("bgPlaceFeeInput").value.trim(),
+                    address: document.getElementById("bgPlaceAddressInput").value.trim(),
+                    link: document.getElementById("bgPlaceLinkInput").value.trim(),
+                    notes: document.getElementById("bgPlaceNotesInput").value.trim(),
+                    favorite: document.getElementById("bgPlaceFavInput").checked
+                };
+
+                if (editId) {
+                    const idx = bg.places.findIndex(x => x.id === editId);
+                    if (idx !== -1) bg.places[idx] = payload;
+                } else {
+                    bg.places.push(payload);
+                }
+                commitUserMutation(editId ? "Editar lugar de boardgames" : "Novo lugar de boardgames");
+                document.getElementById("bgPlaceModal").classList.add("hidden");
+                renderBoardgames();
+                showToast("Lugar salvo!", "success");
+            },
+            deleteBgPlace: async (id) => {
+                const ok = await showConfirm("Excluir Lugar", "Remover este lugar da lista?", "Excluir", true);
+                if (!ok) return;
+                const bg = ensureBgState();
+                bg.places = bg.places.filter(x => x.id !== id);
+                commitUserMutation("Excluir lugar de boardgames");
+                renderBoardgames();
+            },
+
+            // --- Dado do Jogo da Vez ---
+            updateBgDicePool: () => renderBgDicePool(),
+            rollBoardgameDice: () => {
+                if (bgDiceIsRolling) return;
+                const eligible = getBgDiceEligibleGames();
+                if (eligible.length === 0) {
+                    showToast("Nenhum jogo encontrado com esses filtros! Ajuste os filtros do dado.", "warn");
+                    return;
+                }
+
+                bgDiceIsRolling = true;
+                const prioritizeDusty = document.getElementById("bgDicePrioritizeDusty")?.checked !== false;
+                const weightedPool = [];
+
+                eligible.forEach(g => {
+                    const stats = getBgGameStats(g.id);
+                    let weight = 1;
+                    if (prioritizeDusty) {
+                        if (!stats.lastPlayed) {
+                            weight = 4; // nunca jogado tem maior chance
+                        } else {
+                            const daysAgo = Math.max(0, Math.floor((Date.now() - new Date(`${stats.lastPlayed}T12:00:00`).getTime()) / 86400000));
+                            weight = daysAgo >= 30 ? 3 : (daysAgo >= 7 ? 2 : 1);
+                        }
+                    }
+                    // Evita repetir imediatamente o último sorteado se houver mais de 1 opção
+                    if (eligible.length > 1 && g.id === bgLastRolledGameId) {
+                        weight = Math.max(1, Math.floor(weight / 2));
+                    }
+                    for (let i = 0; i < weight; i++) weightedPool.push(g);
+                });
+
+                const chosen = weightedPool[Math.floor(Math.random() * weightedPool.length)] || eligible[0];
+                bgLastRolledGameId = chosen.id;
+
+                const diceBtn = document.getElementById("bgDiceVisualBtn");
+                const diceFace = document.getElementById("bgDiceFace");
+                const ticker = document.getElementById("bgDiceTicker");
+                const rollBtn = document.getElementById("bgDiceRollBtn");
+                const faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅", "🎲"];
+
+                diceBtn?.classList.add("bg-dice-rolling");
+                if (rollBtn) rollBtn.disabled = true;
+
+                let ticks = 0;
+                const maxTicks = 16;
+                const iv = setInterval(() => {
+                    ticks++;
+                    const rndGame = eligible[Math.floor(Math.random() * eligible.length)];
+                    if (diceFace) diceFace.textContent = faces[ticks % faces.length];
+                    if (ticker) ticker.textContent = `Sorteando: ${rndGame.name}...`;
+                    if (ticks >= maxTicks) {
+                        clearInterval(iv);
+                        diceBtn?.classList.remove("bg-dice-rolling");
+                        if (diceFace) diceFace.textContent = "🎲";
+                        if (ticker) ticker.textContent = `Resultado: ${chosen.name}!`;
+                        if (rollBtn) rollBtn.disabled = false;
+                        bgDiceIsRolling = false;
+                        renderBgDiceWinner(chosen);
+                    }
+                }, 75);
             }
         };
 
