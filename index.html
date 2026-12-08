@@ -1490,8 +1490,8 @@
                         <svg class="w-4 h-4 absolute left-2.5 top-2 theme-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <div class="flex theme-sub-card rounded-lg p-0.5">
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <div class="flex theme-sub-card rounded-lg p-0.5 shrink-0">
                             <button id="btnModeCanvas" onclick="app.setKanbanViewMode('canvas')" class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path></svg>
                                 <span>Quadro</span>
@@ -1707,10 +1707,10 @@
             <!-- =================================================
                  MÓDULO 5: PROJETOS ATIVOS
                  ================================================= -->
-            <section id="view-projects" class="module-view hidden flex-1 overflow-y-auto p-3 sm:p-6">
-                <div class="max-w-6xl mx-auto space-y-5">
-                    <div id="projectsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-                    <div id="activeProjectPanel" class="theme-surface-card rounded-xl p-4 sm:p-5"></div>
+            <section id="view-projects" class="module-view hidden flex-1 overflow-y-auto overflow-x-hidden p-2.5 sm:p-6 pb-24 sm:pb-6">
+                <div class="max-w-6xl mx-auto space-y-4 sm:space-y-5 min-w-0">
+                    <div id="projectsGrid" class="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5 overflow-x-auto sm:overflow-visible snap-x snap-mandatory no-scrollbar pb-1"></div>
+                    <div id="activeProjectPanel" class="theme-surface-card rounded-xl p-3 sm:p-5 min-w-0 overflow-hidden"></div>
                 </div>
             </section>
 
@@ -5743,7 +5743,7 @@ service cloud.firestore {
             const grid = document.getElementById("projectsGrid");
             if (grid) {
                 if (projects.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full theme-surface-card p-8 text-center theme-muted text-sm">Nenhum projeto cadastrado. Clique em "+ Projeto" no topo.</div>`;
+                    grid.innerHTML = `<div class="w-full sm:col-span-full theme-surface-card p-6 sm:p-8 text-center theme-muted text-sm">Nenhum projeto cadastrado. Clique em "+ Projeto" no topo.</div>`;
                 } else {
                     grid.innerHTML = projects.map(p => {
                         const m = getProjectRoadmapMetrics(p);
@@ -5761,15 +5761,15 @@ service cloud.firestore {
                                 : `<div class="text-[11px] theme-muted italic">Sem passos no roadmap ainda</div>`);
 
                         return `
-                            <div onclick="app.selectProject('${p.id}')" class="theme-surface-card p-4 cursor-pointer space-y-3 transition-all ${active ? "ring-2" : ""}" style="border-top: 4px solid ${col}; ${active ? `box-shadow: 0 0 0 1px ${col};` : ""}">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="flex items-center gap-2 min-w-0">
+                            <div onclick="app.selectProject('${p.id}')" class="w-[82vw] max-w-[300px] sm:w-auto sm:max-w-none shrink-0 snap-start theme-surface-card p-3.5 sm:p-4 cursor-pointer space-y-2.5 sm:space-y-3 transition-all ${active ? "ring-2" : ""}" style="border-top: 4px solid ${col}; ${active ? `box-shadow: 0 0 0 1px ${col};` : ""}">
+                                <div class="flex items-start justify-between gap-2 min-w-0">
+                                    <div class="flex items-center gap-1.5 min-w-0 flex-1">
                                         <button type="button" onclick="event.stopPropagation(); app.openQuickProjectColor('${p.id}')" class="w-4 h-4 rounded-full shrink-0 border border-white/30 hover:scale-125 transition-transform" style="background-color:${col};" title="Trocar cor do projeto"></button>
                                         <h4 class="font-bold text-sm theme-text truncate">${esc(p.name)}</h4>
                                         <span class="mono text-[10px] font-bold px-1.5 py-0.5 rounded theme-sub-card theme-muted shrink-0">${esc(prefix)}</span>
                                     </div>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <span class="${stCls} text-[10px] font-bold px-2 py-0.5 rounded-full">${esc(p.status)}</span>
+                                    <div class="flex items-center gap-0.5 shrink-0">
+                                        <span class="${stCls} text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full">${esc(p.status)}</span>
                                         <button onclick="event.stopPropagation(); app.openProjectModal('${p.id}')" class="btn-ghost p-1 text-xs" title="Editar projeto">✏️</button>
                                         <button onclick="event.stopPropagation(); app.deleteProject('${p.id}')" class="btn-danger-ghost p-1 text-xs" title="Excluir projeto">🗑️</button>
                                     </div>
@@ -5808,11 +5808,11 @@ service cloud.firestore {
                 roadmapPhaseFilter = "all";
             }
 
-            // 1) Cartão Guia "AGORA / PRÓXIMO PASSO" (Indica exatamente o que seguir na hora!)
+            // 1) Cartão Guia "AGORA / PRÓXIMO PASSO" (Responsivo para celular e desktop)
             let guideHtml = "";
             if (m.total === 0) {
                 guideHtml = `
-                    <div class="theme-sub-card p-5 text-center space-y-2 border-dashed">
+                    <div class="theme-sub-card p-4 sm:p-5 text-center space-y-2 border-dashed">
                         <div class="text-2xl">🧭</div>
                         <div class="text-sm font-bold theme-text">Monte a trilha de passos de ${esc(cur.name)}</div>
                         <p class="text-xs theme-muted max-w-md mx-auto">Adicione abaixo os passos na ordem que deseja executar. O Hub vai destacar sempre o passo da vez e sincronizar direto com seus Post-its do Kanban.</p>
@@ -5820,15 +5820,15 @@ service cloud.firestore {
                 `;
             } else if (!m.currentStep) {
                 guideHtml = `
-                    <div class="badge-emerald p-5 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <span class="text-3xl">🏆</span>
-                            <div>
+                    <div class="badge-emerald p-4 sm:p-5 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="text-3xl shrink-0">🏆</span>
+                            <div class="min-w-0">
                                 <div class="text-sm sm:text-base font-bold">Roadmap 100% Concluído!</div>
                                 <div class="text-xs opacity-90">Todos os ${m.total} passos de ${esc(cur.name)} foram finalizados. Adicione novos passos abaixo para a próxima versão.</div>
                             </div>
                         </div>
-                        <button onclick="app.openProjectModal('${cur.id}')" class="btn-secondary px-3 py-2 text-xs font-bold shrink-0">Atualizar Status</button>
+                        <button onclick="app.openProjectModal('${cur.id}')" class="btn-secondary w-full sm:w-auto px-3 py-2 text-xs font-bold shrink-0">Atualizar Status</button>
                     </div>
                 `;
             } else {
@@ -5840,44 +5840,51 @@ service cloud.firestore {
                 const csPrioCls = cs.priority === "Alta" ? "badge-red" : (cs.priority === "Baixa" ? "badge-emerald" : "badge-amber");
 
                 guideHtml = `
-                    <div class="theme-sub-card p-4 sm:p-5 space-y-3.5 relative overflow-hidden" style="border: 2px solid ${col}; background: linear-gradient(135deg, color-mix(in srgb, ${col} 12%, var(--bg-input)) 0%, var(--bg-input) 70%);">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full text-white" style="background:${col};">
-                                    ${isDoing ? "▶ EXECUTANDO AGORA" : "🎯 PRÓXIMO PASSO A SEGUIR"}
+                    <div class="theme-sub-card p-3.5 sm:p-5 space-y-3 relative overflow-hidden min-w-0" style="border: 2px solid ${col}; background: linear-gradient(135deg, color-mix(in srgb, ${col} 12%, var(--bg-input)) 0%, var(--bg-input) 70%);">
+                        <!-- Linha superior: status + badges -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${col};">
+                                    ${isDoing ? "▶ EXECUTANDO AGORA" : "🎯 PRÓXIMO PASSO"}
                                 </span>
-                                <span class="mono text-xs font-bold theme-muted">PASSO ${csNum} DE ${m.total}</span>
-                                ${cs.phase ? `<span class="tag-pill text-[10px] font-bold px-2 py-0.5 rounded-full">📍 ${esc(cs.phase)}</span>` : ""}
+                                <span class="mono text-[11px] font-bold theme-muted shrink-0">PASSO ${csNum}/${m.total}</span>
+                                ${cs.phase ? `<span class="tag-pill text-[10px] font-bold px-2 py-0.5 rounded-full truncate max-w-[160px]">📍 ${esc(cs.phase)}</span>` : ""}
                             </div>
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" onclick="app.cycleTaskDifficulty('project', '${cs.id}', '${cur.id}')" class="${csDiff.cls} text-[10px] font-bold px-2 py-0.5 rounded-full">${csDiff.short} (${csDiff.mins}m)</button>
                                 <span class="${csPrioCls} text-[10px] font-bold px-2 py-0.5 rounded-full">${esc(cs.priority)}</span>
                                 ${csCard
                                     ? `<button onclick="app.jumpToKanbanCard('${csCard.id}')" class="tag-pill mono text-[10px] font-bold px-2 py-0.5 rounded-full hover:underline" title="Abrir este Post-it no Kanban">📌 ${esc(csCard.code)} ↗</button>`
-                                    : `<span class="text-[10px] theme-muted italic">Ainda sem Post-it</span>`}
+                                    : `<span class="text-[10px] theme-muted italic">Sem Post-it</span>`}
                             </div>
                         </div>
 
-                        <div class="space-y-1">
-                            <h4 class="font-bold text-base sm:text-lg theme-text leading-snug">${esc(cs.title)}</h4>
-                            ${cs.desc ? `<p class="text-xs theme-muted leading-relaxed">${esc(cs.desc)}</p>` : ""}
+                        <!-- Título e descrição do passo atual -->
+                        <div class="space-y-1 min-w-0">
+                            <h4 class="font-bold text-base sm:text-lg theme-text leading-snug break-words">${esc(cs.title)}</h4>
+                            ${cs.desc ? `<p class="text-xs theme-muted leading-relaxed break-words">${esc(cs.desc)}</p>` : ""}
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 pt-1">
-                            ${isDoing
-                                ? `<button onclick="app.completeRoadmapStepAndAdvance('${cur.id}', '${cs.id}')" class="btn-primary px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5">✅ Concluir &amp; Seguir p/ Próximo</button>`
-                                : `<button onclick="app.startRoadmapStep('${cur.id}', '${cs.id}')" class="btn-primary px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5">▶ Iniciar Passo Agora</button>
-                                   <button onclick="app.completeRoadmapStepAndAdvance('${cur.id}', '${cs.id}')" class="btn-secondary px-3.5 py-2 text-xs font-bold">✓ Já Concluí</button>`}
-                            ${csCard
-                                ? `<button onclick="app.jumpToKanbanCard('${csCard.id}')" class="btn-secondary px-3 py-2 text-xs font-semibold">📌 Ver Post-it (${esc(csCard.code)})</button>`
-                                : `<button onclick="app.pushStepToKanban('${cur.id}', '${cs.id}')" class="btn-secondary px-3 py-2 text-xs font-semibold">📌 Mandar p/ Post-it</button>`}
-                            <button onclick="app.focusStepInPomodoro('${cur.id}', '${cs.id}')" class="btn-secondary px-3 py-2 text-xs font-semibold" title="Vincular este passo ao timer Pomodoro">🍅 Focar</button>
-                            <button onclick="app.openRoadmapStepModal('${cur.id}', '${cs.id}')" class="btn-ghost px-2.5 py-2 text-xs font-semibold ml-auto">✏️ Detalhes</button>
+                        <!-- Botões de ação (Full-width no celular para clique fácil) -->
+                        <div class="space-y-2 pt-1">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+                                ${isDoing
+                                    ? `<button onclick="app.completeRoadmapStepAndAdvance('${cur.id}', '${cs.id}')" class="btn-primary w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">✅ Concluir &amp; Seguir p/ Próximo</button>`
+                                    : `<button onclick="app.startRoadmapStep('${cur.id}', '${cs.id}')" class="btn-primary w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">▶ Iniciar Passo Agora</button>
+                                       <button onclick="app.completeRoadmapStepAndAdvance('${cur.id}', '${cs.id}')" class="btn-secondary w-full sm:w-auto px-3.5 py-2 text-xs font-bold flex items-center justify-center gap-1">✓ Já Concluí</button>`}
+                                <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 sm:ml-auto">
+                                    ${csCard
+                                        ? `<button onclick="app.jumpToKanbanCard('${csCard.id}')" class="btn-secondary px-2 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold truncate text-center">📌 ${esc(csCard.code)}</button>`
+                                        : `<button onclick="app.pushStepToKanban('${cur.id}', '${cs.id}')" class="btn-secondary px-2 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold truncate text-center">📌 + Post-it</button>`}
+                                    <button onclick="app.focusStepInPomodoro('${cur.id}', '${cs.id}')" class="btn-secondary px-2 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold text-center" title="Vincular este passo ao timer Pomodoro">🍅 Focar</button>
+                                    <button onclick="app.openRoadmapStepModal('${cur.id}', '${cs.id}')" class="btn-secondary sm:btn-ghost px-2 sm:px-2.5 py-2 text-[11px] sm:text-xs font-semibold text-center">✏️ Editar</button>
+                                </div>
+                            </div>
                         </div>
 
                         ${m.nextStep ? `
-                            <div class="pt-2.5 border-t theme-border flex items-center justify-between gap-2 text-[11px] theme-muted">
-                                <span class="truncate">⏭️ <strong>Em seguida:</strong> Passo #${m.nextIndex + 1} — ${esc(m.nextStep.title)}</span>
+                            <div class="pt-2.5 border-t theme-border flex items-center justify-between gap-2 text-[11px] theme-muted min-w-0">
+                                <span class="truncate min-w-0">⏭️ <strong>Em seguida:</strong> #${m.nextIndex + 1} — ${esc(m.nextStep.title)}</span>
                                 ${m.nextStep.phase ? `<span class="shrink-0 opacity-75">(${esc(m.nextStep.phase)})</span>` : ""}
                             </div>
                         ` : `
@@ -5899,13 +5906,15 @@ service cloud.firestore {
                 });
 
             const phasePillsHtml = phases.length > 0 ? `
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                    <button onclick="app.setRoadmapPhaseFilter('all')" class="px-2.5 py-1 text-[11px] font-semibold shrink-0 ${roadmapPhaseFilter === "all" ? "btn-primary" : "btn-secondary"}">Todas fases (${steps.length})</button>
-                    ${phases.map(ph => {
-                        const cnt = steps.filter(f => f.phase === ph).length;
-                        const act = roadmapPhaseFilter === ph;
-                        return `<button onclick="app.setRoadmapPhaseFilter('${esc(ph)}')" class="px-2.5 py-1 text-[11px] font-semibold shrink-0 ${act ? "btn-primary" : "btn-secondary"}">📍 ${esc(ph)} (${cnt})</button>`;
-                    }).join("")}
+                <div class="w-full min-w-0 overflow-x-auto no-scrollbar pb-0.5">
+                    <div class="flex items-center gap-1.5 w-max">
+                        <button onclick="app.setRoadmapPhaseFilter('all')" class="px-2.5 py-1 text-[11px] font-semibold shrink-0 ${roadmapPhaseFilter === "all" ? "btn-primary" : "btn-secondary"}">Todas fases (${steps.length})</button>
+                        ${phases.map(ph => {
+                            const cnt = steps.filter(f => f.phase === ph).length;
+                            const act = roadmapPhaseFilter === ph;
+                            return `<button onclick="app.setRoadmapPhaseFilter('${esc(ph)}')" class="px-2.5 py-1 text-[11px] font-semibold shrink-0 ${act ? "btn-primary" : "btn-secondary"}">📍 ${esc(ph)} (${cnt})</button>`;
+                        }).join("")}
+                    </div>
                 </div>
             ` : "";
 
@@ -5929,20 +5938,21 @@ service cloud.firestore {
                     const nodeIcon = isDone ? "✓" : (isDoing ? "▶" : String(idx + 1));
 
                     return `
-                        <div class="flex items-stretch gap-3">
+                        <div class="flex items-stretch gap-2 sm:gap-3 min-w-0">
                             <!-- Coluna do Nó + Trilho vertical -->
-                            <div class="flex flex-col items-center shrink-0 w-7">
-                                <button type="button" onclick="app.toggleProjectFeature('${f.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[11px] font-bold mono shrink-0 transition-transform hover:scale-110 ${isCurrent && !isDone ? "rm-node-active" : ""}" style="${nodeStyle}" title="${isDone ? "Marcar como pendente" : "Marcar passo como concluído"}">
+                            <div class="flex flex-col items-center shrink-0 w-6 sm:w-7 pt-1">
+                                <button type="button" onclick="app.toggleProjectFeature('${f.id}')" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 flex items-center justify-center text-[10px] sm:text-[11px] font-bold mono shrink-0 transition-transform hover:scale-110 ${isCurrent && !isDone ? "rm-node-active" : ""}" style="${nodeStyle}" title="${isDone ? "Marcar como pendente" : "Marcar passo como concluído"}">
                                     ${nodeIcon}
                                 </button>
                                 ${!isLastVis ? `<div class="w-0.5 flex-1 my-1 rounded-full" style="background-color: ${isDone ? "var(--status-done)" : "var(--border-color)"}; min-height: 16px;"></div>` : ""}
                             </div>
 
-                            <!-- Card do Passo -->
+                            <!-- Card do Passo (Empilha texto em cima e barra de ações embaixo no celular) -->
                             <div class="flex-1 min-w-0 pb-2.5">
-                                <div class="theme-sub-card px-3 py-2.5 space-y-2 transition-all ${isDone ? "opacity-65" : ""}" style="${isCurrent && !isDone ? `border-color: ${col}; box-shadow: 0 0 0 1px color-mix(in srgb, ${col} 40%, transparent);` : ""}">
-                                    <div class="flex items-start justify-between gap-2">
-                                        <div class="min-w-0 flex-1 space-y-0.5">
+                                <div class="theme-sub-card px-3 py-2.5 transition-all min-w-0 ${isDone ? "opacity-65" : ""}" style="${isCurrent && !isDone ? `border-color: ${col}; box-shadow: 0 0 0 1px color-mix(in srgb, ${col} 40%, transparent);` : ""}">
+                                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 min-w-0">
+                                        <!-- Conteúdo textual (100% largura no celular) -->
+                                        <div class="min-w-0 flex-1 space-y-1">
                                             <div class="flex items-center gap-1.5 flex-wrap">
                                                 ${isCurrent && !isDone ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full text-white" style="background:${col};">${isDoing ? "EM ANDAMENTO" : "PRÓXIMO"}</span>` : ""}
                                                 ${f.phase ? `<span class="text-[10px] font-semibold theme-muted">📍 ${esc(f.phase)}</span>` : ""}
@@ -5950,20 +5960,24 @@ service cloud.firestore {
                                                     ? `<button type="button" onclick="app.jumpToKanbanCard('${linkedCard.id}')" class="tag-pill mono text-[10px] font-bold px-1.5 py-0.5 rounded-full hover:underline" title="Ver este Post-it no Kanban">📌 ${esc(linkedCard.code)}</button>`
                                                     : ""}
                                             </div>
-                                            <div class="text-xs sm:text-sm font-bold theme-text break-words ${isDone ? "line-through" : ""}">${esc(f.title)}</div>
-                                            ${f.desc ? `<p class="text-[11px] theme-muted leading-snug">${esc(f.desc)}</p>` : ""}
+                                            <div class="text-xs sm:text-sm font-bold theme-text break-words leading-snug ${isDone ? "line-through" : ""}">${esc(f.title)}</div>
+                                            ${f.desc ? `<p class="text-[11px] theme-muted leading-snug break-words">${esc(f.desc)}</p>` : ""}
                                         </div>
 
-                                        <!-- Controles do passo -->
-                                        <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
-                                            ${!isDone && !isDoing ? `<button type="button" onclick="app.startRoadmapStep('${cur.id}', '${f.id}')" class="btn-secondary px-1.5 py-0.5 text-[10px] font-bold" title="Começar este passo agora">▶</button>` : ""}
-                                            ${!linkedCard && !isDone ? `<button type="button" onclick="app.pushStepToKanban('${cur.id}', '${f.id}')" class="btn-secondary px-2 py-0.5 text-[10px] font-bold" title="Criar Post-it sincronizado no Kanban">+ Post-it</button>` : ""}
-                                            <button type="button" onclick="app.cycleTaskDifficulty('project', '${f.id}', '${cur.id}')" class="${diff.cls} text-[10px] font-bold px-1.5 py-0.5 rounded-full" title="Alternar dificuldade">${diff.short}</button>
-                                            <span class="${pCls} text-[10px] font-bold px-1.5 py-0.5 rounded-full hidden sm:inline">${esc(f.priority)}</span>
-                                            <button type="button" onclick="app.moveProjectFeature('${f.id}', -1)" class="btn-ghost px-1 py-0.5 text-[11px] ${idx === 0 ? "opacity-30 pointer-events-none" : ""}" title="Subir na ordem">↑</button>
-                                            <button type="button" onclick="app.moveProjectFeature('${f.id}', 1)" class="btn-ghost px-1 py-0.5 text-[11px] ${idx === steps.length - 1 ? "opacity-30 pointer-events-none" : ""}" title="Descer na ordem">↓</button>
-                                            <button type="button" onclick="app.openRoadmapStepModal('${cur.id}', '${f.id}')" class="btn-ghost p-1 text-xs" title="Editar passo / vínculo">✏️</button>
-                                            <button type="button" onclick="app.deleteProjectFeature('${f.id}')" class="btn-danger-ghost p-1 text-xs" title="Remover passo">✕</button>
+                                        <!-- Barra de controles (linha dedicada com borda superior no celular; inline no desktop) -->
+                                        <div class="flex items-center justify-between sm:justify-end gap-1.5 pt-2 mt-1 border-t theme-border sm:border-t-0 sm:pt-0 sm:mt-0 shrink-0 flex-wrap">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                ${!isDone && !isDoing ? `<button type="button" onclick="app.startRoadmapStep('${cur.id}', '${f.id}')" class="btn-secondary px-2 py-1 sm:px-1.5 sm:py-0.5 text-[10px] font-bold" title="Começar este passo agora">▶</button>` : ""}
+                                                ${!linkedCard && !isDone ? `<button type="button" onclick="app.pushStepToKanban('${cur.id}', '${f.id}')" class="btn-secondary px-2 py-1 sm:py-0.5 text-[10px] font-bold" title="Criar Post-it sincronizado no Kanban">+ Post-it</button>` : ""}
+                                                <button type="button" onclick="app.cycleTaskDifficulty('project', '${f.id}', '${cur.id}')" class="${diff.cls} text-[10px] font-bold px-2 py-0.5 rounded-full" title="Alternar dificuldade">${diff.short}</button>
+                                                <span class="${pCls} text-[10px] font-bold px-1.5 py-0.5 rounded-full hidden sm:inline">${esc(f.priority)}</span>
+                                            </div>
+                                            <div class="flex items-center gap-0.5 shrink-0">
+                                                <button type="button" onclick="app.moveProjectFeature('${f.id}', -1)" class="btn-ghost px-1.5 py-1 sm:px-1 sm:py-0.5 text-xs ${idx === 0 ? "opacity-30 pointer-events-none" : ""}" title="Subir na ordem">↑</button>
+                                                <button type="button" onclick="app.moveProjectFeature('${f.id}', 1)" class="btn-ghost px-1.5 py-1 sm:px-1 sm:py-0.5 text-xs ${idx === steps.length - 1 ? "opacity-30 pointer-events-none" : ""}" title="Descer na ordem">↓</button>
+                                                <button type="button" onclick="app.openRoadmapStepModal('${cur.id}', '${f.id}')" class="btn-ghost p-1.5 sm:p-1 text-xs" title="Editar passo / vínculo">✏️</button>
+                                                <button type="button" onclick="app.deleteProjectFeature('${f.id}')" class="btn-danger-ghost p-1.5 sm:p-1 text-xs" title="Remover passo">✕</button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -5974,18 +5988,18 @@ service cloud.firestore {
 
             // 3) Post-its avulsos marcados com este projeto (não ligados a um passo ainda)
             const orphanHtml = m.orphanProjCards.length > 0 ? `
-                <div class="pt-3 border-t theme-border space-y-2">
+                <div class="pt-3 border-t theme-border space-y-2 min-w-0">
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold uppercase tracking-wider theme-muted">📌 Post-its deste projeto ainda fora da trilha (${m.orphanProjCards.length})</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider theme-muted">📌 Post-its fora da trilha (${m.orphanProjCards.length})</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         ${m.orphanProjCards.map(k => `
-                            <div class="theme-sub-card px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                                <button onclick="app.jumpToKanbanCard('${k.id}')" class="min-w-0 text-left flex-1 hover:underline">
-                                    <span class="mono font-bold theme-accent-text">${esc(k.code)}</span>
-                                    <span class="theme-text ml-1.5 truncate">${esc(k.title)}</span>
+                            <div class="theme-sub-card px-3 py-2 flex items-center justify-between gap-2 text-xs min-w-0">
+                                <button onclick="app.jumpToKanbanCard('${k.id}')" class="flex items-center gap-1.5 min-w-0 text-left flex-1 hover:underline">
+                                    <span class="mono font-bold theme-accent-text shrink-0">${esc(k.code)}</span>
+                                    <span class="theme-text truncate">${esc(k.title)}</span>
                                 </button>
-                                <button onclick="app.importKanbanCardAsStep('${cur.id}', '${k.id}')" class="btn-secondary px-2 py-1 text-[10px] font-bold shrink-0" title="Adicionar na trilha do roadmap">+ Virar Passo</button>
+                                <button onclick="app.importKanbanCardAsStep('${cur.id}', '${k.id}')" class="btn-secondary px-2 py-1 text-[10px] font-bold shrink-0" title="Adicionar na trilha do roadmap">+ Passo</button>
                             </div>
                         `).join("")}
                     </div>
@@ -5993,26 +6007,26 @@ service cloud.firestore {
             ` : "";
 
             panel.innerHTML = `
-                <div class="space-y-5">
+                <div class="space-y-4 sm:space-y-5 min-w-0">
                     <!-- Cabeçalho do Projeto Ativo -->
-                    <div class="flex flex-wrap items-center justify-between gap-2.5 border-b theme-border pb-3.5">
-                        <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b theme-border pb-3 min-w-0">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
                             <span class="w-4 h-4 rounded-full shrink-0" style="background-color:${col};"></span>
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <h3 class="font-bold text-base sm:text-lg theme-text truncate">Roadmap: ${esc(cur.name)}</h3>
-                                    <span class="mono text-[10px] font-bold px-2 py-0.5 rounded-full theme-sub-card theme-accent-text">${esc(prefix)}-XX</span>
+                                    <h3 class="font-bold text-base sm:text-lg theme-text truncate max-w-full">Roadmap: ${esc(cur.name)}</h3>
+                                    <span class="mono text-[10px] font-bold px-2 py-0.5 rounded-full theme-sub-card theme-accent-text shrink-0">${esc(prefix)}-XX</span>
                                 </div>
-                                ${cur.desc ? `<p class="text-xs theme-muted">${esc(cur.desc)}</p>` : ""}
+                                ${cur.desc ? `<p class="text-xs theme-muted break-words mt-0.5">${esc(cur.desc)}</p>` : ""}
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-1.5 flex-wrap">
+                        <div class="flex items-center gap-1.5 flex-wrap shrink-0">
                             <label class="theme-sub-card px-2.5 py-1.5 text-[11px] font-semibold theme-text flex items-center gap-1.5 cursor-pointer select-none" title="Ao concluir o passo atual, ativa o próximo automaticamente">
                                 <input type="checkbox" ${cur.autoPromoteNext ? "checked" : ""} onchange="app.toggleProjectAutoPromote('${cur.id}', this.checked)" class="checkbox-accent rounded">
                                 <span>⚡ Auto-próximo</span>
                             </label>
-                            <button onclick="app.openKanbanFilteredByProject('${cur.id}')" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold">📌 Ver no Kanban</button>
+                            <button onclick="app.openKanbanFilteredByProject('${cur.id}')" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold">📌 Kanban</button>
                             <button onclick="app.openQuickProjectColor('${cur.id}')" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold">🎨 Cor</button>
                         </div>
                     </div>
@@ -6032,44 +6046,45 @@ service cloud.firestore {
                     ${guideHtml}
 
                     <!-- Formulário Rápido: Adicionar Novo Passo na Trilha -->
-                    <form onsubmit="app.addProjectFeature(event)" class="theme-sub-card p-3.5 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
+                    <form onsubmit="app.addProjectFeature(event)" class="theme-sub-card p-3 sm:p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-bold theme-text">+ Adicionar Passo ao Roadmap</span>
                             <label class="flex items-center gap-1.5 text-[11px] theme-muted cursor-pointer select-none">
                                 <input type="checkbox" id="newFeatCreatePostitInput" class="checkbox-accent rounded">
-                                <span>📌 Já criar Post-it no Kanban</span>
+                                <span>📌 Já criar Post-it</span>
                             </label>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <input type="text" id="newFeatTitleInput" required placeholder="Ex: Criar sistema de inventário, Testar build..." class="sm:col-span-5 input-themed px-3 py-2 text-sm">
-                            <input type="text" id="newFeatPhaseInput" list="roadmapPhaseSuggestions" placeholder="Fase (ex: Core)" class="sm:col-span-2 input-themed px-2.5 py-2 text-xs">
-                            <select id="newFeatPriorityInput" class="sm:col-span-2 input-themed px-2 py-2 text-xs">
+                        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
+                            <input type="text" id="newFeatTitleInput" required placeholder="Ex: Criar inventário, Testar build..." class="col-span-2 sm:col-span-5 input-themed px-3 py-2 text-sm">
+                            <input type="text" id="newFeatPhaseInput" list="roadmapPhaseSuggestions" placeholder="Fase (ex: Core)" class="col-span-2 sm:col-span-2 input-themed px-2.5 py-2 text-xs">
+                            <select id="newFeatPriorityInput" class="col-span-1 sm:col-span-2 input-themed px-2 py-2 text-xs">
                                 <option value="Alta">Alta</option>
                                 <option value="Média" selected>Média</option>
                                 <option value="Baixa">Baixa</option>
                             </select>
-                            <select id="newFeatDiffInput" class="sm:col-span-2 input-themed px-2 py-2 text-xs">
+                            <select id="newFeatDiffInput" class="col-span-1 sm:col-span-2 input-themed px-2 py-2 text-xs">
                                 <option value="easy">🟢 Leve</option>
                                 <option value="medium" selected>🟡 Média</option>
                                 <option value="hard">🔴 Pesada</option>
                             </select>
-                            <button type="submit" class="sm:col-span-1 btn-primary py-2 text-xs font-bold">+</button>
+                            <button type="submit" class="col-span-2 sm:col-span-1 btn-primary py-2 text-xs font-bold">
+                                <span class="sm:hidden">+ Adicionar Passo</span>
+                                <span class="hidden sm:inline">+</span>
+                            </button>
                         </div>
                         <input type="text" id="newFeatDescInput" placeholder="Critério de pronto ou nota curta (opcional)..." class="w-full input-themed px-3 py-1.5 text-xs">
                     </form>
 
                     <!-- Filtros da Trilha + Timeline Visual -->
-                    <div class="space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-xs font-bold uppercase tracking-wider theme-muted">Trilha Sequencial (${steps.length})</h4>
-                                ${phasePillsHtml}
-                            </div>
-                            <label class="flex items-center gap-1.5 text-[11px] theme-muted cursor-pointer select-none">
+                    <div class="space-y-2.5 min-w-0">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <h4 class="text-xs font-bold uppercase tracking-wider theme-muted">Trilha Sequencial (${steps.length})</h4>
+                            <label class="flex items-center gap-1.5 text-[11px] theme-muted cursor-pointer select-none shrink-0">
                                 <input type="checkbox" ${roadmapHideDone ? "checked" : ""} onchange="app.toggleRoadmapHideDone(this.checked)" class="checkbox-accent rounded">
                                 <span>Ocultar concluídos</span>
                             </label>
                         </div>
+                        ${phasePillsHtml}
 
                         <div class="pt-1">${timelineHtml}</div>
                     </div>
