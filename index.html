@@ -1353,6 +1353,36 @@
             animation: kcardFlashAnim 1.15s ease-out;
         }
 
+
+        /* =========================================================
+           CALENDÁRIO CIRCULAR (RODA DO ANO)
+           ========================================================= */
+        .cal-wheel-svg {
+            width: 100%;
+            max-width: 520px;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            user-select: none;
+        }
+        .cal-wheel-month-arc {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+        .cal-wheel-month-arc:hover {
+            opacity: 0.92;
+            filter: brightness(1.12);
+        }
+        .cal-wheel-pin {
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .cal-wheel-pin:hover {
+            transform: scale(1.45);
+        }
+
     </style>
 </head>
 <body class="flex flex-col md:flex-row h-[100dvh] w-screen overflow-hidden text-sm">
@@ -1750,23 +1780,46 @@
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        <div class="lg:col-span-7 theme-surface-card rounded-xl p-4">
-                            <div class="flex items-center justify-between mb-4">
-                                <h3 id="calendarMonthLabel" class="font-bold text-base sm:text-lg theme-text capitalize">--</h3>
-                                <div class="flex items-center gap-1.5">
-                                    <button onclick="app.shiftCalendarMonth(-1)" class="btn-secondary p-2 rounded-lg" title="Mês anterior">
+                        <div class="lg:col-span-7 theme-surface-card rounded-xl p-3.5 sm:p-4 space-y-3.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <h3 id="calendarMonthLabel" class="font-bold text-base sm:text-lg theme-text capitalize truncate">--</h3>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="flex theme-sub-card rounded-lg p-0.5">
+                                        <button id="btnCalModeWheel" onclick="app.setCalendarViewMode('wheel')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-colors">🌀 Roda</button>
+                                        <button id="btnCalModeGrid" onclick="app.setCalendarViewMode('grid')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-colors">📅 Grade</button>
+                                    </div>
+                                    <button onclick="app.shiftCalendarNav(-1)" class="btn-secondary p-2 rounded-lg" title="Anterior">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                                     </button>
-                                    <button onclick="app.goToToday()" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold">Hoje</button>
-                                    <button onclick="app.shiftCalendarMonth(1)" class="btn-secondary p-2 rounded-lg" title="Próximo mês">
+                                    <button onclick="app.goToToday()" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">Hoje</button>
+                                    <button onclick="app.goToCalendar2027()" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-accent-text" title="Abrir Roda de 2027 com suas metas">🎯 2027</button>
+                                    <button onclick="app.shiftCalendarNav(1)" class="btn-secondary p-2 rounded-lg" title="Próximo">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                                     </button>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold theme-muted mb-2">
-                                <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+
+                            <!-- MODO 1: RODA CIRCULAR ANUAL (INSPIRADA NO MURAL CIRCULAR) -->
+                            <div id="calendarWheelWrapper" class="space-y-3">
+                                <div id="calendarWheelSvgHost" class="w-full flex items-center justify-center"></div>
+                                <div class="theme-sub-card p-2.5 sm:p-3 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span id="calWheelMonthBarTitle" class="text-xs font-bold theme-text capitalize">Dias do mês</span>
+                                        <span class="text-[10px] theme-muted">Toque num mês da roda ou num dia abaixo</span>
+                                    </div>
+                                    <div id="calWheelMonthDaysStrip" class="flex flex-wrap gap-1"></div>
+                                </div>
                             </div>
-                            <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+                            <!-- MODO 2: GRADE MENSAL CLÁSSICA -->
+                            <div id="calendarGridWrapper" class="hidden">
+                                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold theme-muted mb-2">
+                                    <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+                                </div>
+                                <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1.5"></div>
+                            </div>
                         </div>
 
                         <div class="lg:col-span-5 space-y-5">
@@ -1795,6 +1848,8 @@
                                     <button type="submit" class="w-full btn-primary py-2 rounded-lg text-xs font-semibold">Salvar Compromisso</button>
                                 </form>
                             </div>
+
+                            <div id="calPlan27Card" class="theme-surface-card rounded-xl p-4 space-y-3"></div>
 
                             <div class="theme-surface-card rounded-xl p-4 space-y-3">
                                 <h4 class="text-xs font-bold uppercase tracking-wider theme-muted">Próximos Compromissos & Sessões</h4>
@@ -2484,6 +2539,62 @@
 
                             <div id="p27MonthEditor" class="theme-sub-card p-4 space-y-3"></div>
                         </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- =================================================
+                 MÓDULO 14: INVENTÁRIO & MOCHILA (O QUE LEVAR)
+                 ================================================= -->
+            <section id="view-inventory" class="module-view hidden flex-1 overflow-y-auto overflow-x-hidden p-2.5 sm:p-6 pb-24 sm:pb-6">
+                <div class="max-w-6xl mx-auto space-y-4 sm:space-y-5 min-w-0">
+
+                    <!-- Barra de Sub-abas + Ações Rápidas -->
+                    <div class="theme-surface-card p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-[200px]">
+                            <button onclick="app.setInvTab('pack')" data-invtab="pack" class="inv-subtab-btn px-3 py-2 text-xs font-bold shrink-0">🎒 Vou Sair (Checklist)</button>
+                            <button onclick="app.setInvTab('catalog')" data-invtab="catalog" class="inv-subtab-btn px-3 py-2 text-xs font-bold shrink-0">📦 Catálogo &amp; Categorias</button>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="app.openInvKitModal()" class="btn-secondary px-2.5 sm:px-3 py-2 text-xs font-semibold">+ Situação</button>
+                            <button onclick="app.openInvItemModal()" class="btn-primary px-3 py-2 text-xs font-bold">+ Item</button>
+                        </div>
+                    </div>
+
+                    <!-- SUB-ABA 1: MODO "VOU SAIR / O QUE LEVAR" -->
+                    <div id="invSub-pack" class="inv-subview space-y-4 min-w-0">
+                        <!-- Seletor de Situações (Multi-seleção) -->
+                        <div class="theme-surface-card p-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base theme-text">🎯 O que você vai fazer hoje?</h3>
+                                    <p class="text-[11px] theme-muted">Marque uma ou mais situações (ex: <strong>Vou Mestrar RPG</strong> + <strong>Dia a Dia</strong>) para montar sua lista automática</p>
+                                </div>
+                                <button onclick="app.openInvKitModal()" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold shrink-0">+ Nova Situação</button>
+                            </div>
+                            <div id="invKitsSelector" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
+                        </div>
+
+                        <!-- Checklist Automático da Mochila -->
+                        <div id="invPackContainer" class="theme-surface-card p-4 sm:p-5 space-y-4 min-w-0"></div>
+                    </div>
+
+                    <!-- SUB-ABA 2: CATÁLOGO COMPLETO POR CATEGORIAS -->
+                    <div id="invSub-catalog" class="inv-subview hidden space-y-4 min-w-0">
+                        <div class="theme-surface-card p-3.5 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div id="invCategoryFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-1"></div>
+                                <button onclick="app.openInvCatModal()" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold shrink-0">+ Categoria</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="invSearchInput" placeholder="Buscar item, local ou nota..." oninput="app.renderInventory()" class="flex-1 min-w-[160px] input-themed px-3 py-1.5 text-xs sm:text-sm">
+                                <select id="invKitFilterSelect" onchange="app.renderInventory()" class="input-themed px-2.5 py-1.5 text-xs">
+                                    <option value="all">Todas situações</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="invCatalogGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
                     </div>
 
                 </div>
@@ -3409,6 +3520,11 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-[11px] theme-muted mb-1">Data alvo no Calendário (opcional)</label>
+                    <input type="date" id="p27GoalDateInput" min="2027-01-01" max="2027-12-31" class="w-full input-themed p-2 text-xs mono">
+                    <p class="text-[10px] theme-muted mt-0.5">Se deixar vazio, a meta aparece automaticamente no trimestre escolhido na Roda de 2027.</p>
+                </div>
+                <div>
                     <label class="block text-[11px] theme-muted mb-1">Por quê / Critério de sucesso (opcional)</label>
                     <textarea id="p27GoalNotesInput" rows="2" placeholder="Como saber que essa meta foi batida em 2027?" class="w-full input-themed p-2 text-xs sm:text-sm resize-y"></textarea>
                 </div>
@@ -3419,6 +3535,116 @@
                 <div class="flex gap-2 pt-2">
                     <button type="button" onclick="app.closeModal('p27GoalModal')" class="flex-1 btn-secondary py-2 rounded-xl text-xs font-semibold">Cancelar</button>
                     <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Salvar Meta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- =========================================================
+         MODAL: CRIAR / EDITAR ITEM DO INVENTÁRIO
+         ========================================================= -->
+    <div id="invItemModal" class="hidden fixed inset-0 z-50 theme-overlay backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) app.closeModal('invItemModal')">
+        <div class="theme-panel border theme-border rounded-2xl p-5 max-w-md w-full theme-modal-shadow animate-slide-up max-h-[92dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b theme-border pb-3 mb-4">
+                <h3 id="invItemModalTitle" class="text-base font-bold theme-text">🎒 Novo Item no Inventário</h3>
+                <button onclick="app.closeModal('invItemModal')" class="btn-ghost p-1.5 rounded-lg">✕</button>
+            </div>
+            <form onsubmit="app.saveInvItem(event)" class="space-y-3">
+                <input type="hidden" id="invItemEditId">
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Nome do Item *</label>
+                    <input type="text" id="invItemNameInput" required placeholder="Ex: Escudo do Mestre, Livro de Regras, Dados..." class="w-full input-themed p-2 text-sm">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="col-span-2">
+                        <label class="block text-[11px] theme-muted mb-1">Categoria</label>
+                        <select id="invItemCatInput" class="w-full input-themed p-2 text-xs"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Qtd.</label>
+                        <input type="number" id="invItemQtyInput" min="1" max="99" value="1" class="w-full input-themed p-2 text-xs mono text-center">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Onde fica guardado (opcional)</label>
+                    <input type="text" id="invItemLocInput" placeholder="Ex: Maleta de RPG, Bolsa, Gaveta da mesa..." class="w-full input-themed p-2 text-xs sm:text-sm">
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1.5">Lembrar de levar em quais situações?</label>
+                    <div id="invItemKitsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Nota (opcional)</label>
+                    <input type="text" id="invItemNoteInput" placeholder="Ex: Conferir bateria, levar cabo USB-C..." class="w-full input-themed p-2 text-xs sm:text-sm">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="app.closeModal('invItemModal')" class="flex-1 btn-secondary py-2 rounded-xl text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Salvar Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: NOVA SITUAÇÃO / KIT DE SAÍDA
+         ========================================================= -->
+    <div id="invKitModal" class="hidden fixed inset-0 z-50 theme-overlay backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) app.closeModal('invKitModal')">
+        <div class="theme-panel border theme-border rounded-2xl p-5 max-w-sm w-full theme-modal-shadow animate-slide-up">
+            <div class="flex items-center justify-between border-b theme-border pb-3 mb-4">
+                <h3 class="text-base font-bold theme-text">🎯 Nova Situação / Checklist</h3>
+                <button onclick="app.closeModal('invKitModal')" class="btn-ghost p-1.5 rounded-lg">✕</button>
+            </div>
+            <form onsubmit="app.saveInvKit(event)" class="space-y-3">
+                <div class="grid grid-cols-4 gap-2">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Ícone</label>
+                        <input type="text" id="invKitIconInput" value="🎒" maxlength="4" class="w-full input-themed p-2 text-center text-base">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-[11px] theme-muted mb-1">Nome da Situação *</label>
+                        <input type="text" id="invKitNameInput" required placeholder="Ex: Jogar Boardgame, Terreiro..." class="w-full input-themed p-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Cor de destaque</label>
+                    <input type="color" id="invKitColorInput" value="#7852ee" class="w-full h-9 input-themed p-1 cursor-pointer">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="app.closeModal('invKitModal')" class="flex-1 btn-secondary py-2 rounded-xl text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Criar Situação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: NOVA CATEGORIA DE INVENTÁRIO
+         ========================================================= -->
+    <div id="invCatModal" class="hidden fixed inset-0 z-50 theme-overlay backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) app.closeModal('invCatModal')">
+        <div class="theme-panel border theme-border rounded-2xl p-5 max-w-sm w-full theme-modal-shadow animate-slide-up">
+            <div class="flex items-center justify-between border-b theme-border pb-3 mb-4">
+                <h3 class="text-base font-bold theme-text">🏷️ Nova Categoria</h3>
+                <button onclick="app.closeModal('invCatModal')" class="btn-ghost p-1.5 rounded-lg">✕</button>
+            </div>
+            <form onsubmit="app.saveInvCategory(event)" class="space-y-3">
+                <div class="grid grid-cols-4 gap-2">
+                    <div>
+                        <label class="block text-[11px] theme-muted mb-1">Ícone</label>
+                        <input type="text" id="invCatIconInput" value="📦" maxlength="4" class="w-full input-themed p-2 text-center text-base">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-[11px] theme-muted mb-1">Nome da Categoria *</label>
+                        <input type="text" id="invCatNameInput" required placeholder="Ex: Miniaturas, Eletrônica..." class="w-full input-themed p-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] theme-muted mb-1">Cor</label>
+                    <input type="color" id="invCatColorInput" value="#0ea5e9" class="w-full h-9 input-themed p-1 cursor-pointer">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="app.closeModal('invCatModal')" class="flex-1 btn-secondary py-2 rounded-xl text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-2 rounded-xl text-xs font-bold">Criar Categoria</button>
                 </div>
             </form>
         </div>
@@ -3904,8 +4130,91 @@
             {
                 id: "plan2027", label: "2027", fullTitle: "Planos 2027", subtitle: "Visão do ano, metas por trimestre, hábitos e revisões mensais",
                 icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"></circle><circle cx="12" cy="12" r="5" stroke-width="2"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle></svg>`
+            },
+            {
+                id: "inventory", label: "Mochila", fullTitle: "Inventário & Mochila", subtitle: "Itens por categoria e checklist automático do que levar",
+                icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>`
             }
         ];
+
+        function createDefaultInventorySeed(isPrimaryJp = true) {
+            const categories = [
+                { id: "cat_rpg",    name: "Mestrar RPG",    icon: "🎲", color: "#e11d48" },
+                { id: "cat_edc",    name: "Dia a Dia",      icon: "🎒", color: "#7852ee" },
+                { id: "cat_tech",   name: "Tech & Cabos",   icon: "💻", color: "#0ea5e9" },
+                { id: "cat_facul",  name: "Faculdade",      icon: "🎓", color: "#f59e0b" },
+                { id: "cat_treino", name: "Treino / Saúde", icon: "🏋️", color: "#10b981" },
+                { id: "cat_viagem", name: "Viagem / Evento",icon: "✈️", color: "#ec4899" },
+                { id: "cat_outros", name: "Outros",         icon: "📦", color: "#71717a" }
+            ];
+
+            const kits = [
+                { id: "kit_rpg_gm", name: "Vou Mestrar RPG", icon: "🎲", color: "#e11d48", active: true },
+                { id: "kit_edc",    name: "Dia a Dia",       icon: "🎒", color: "#7852ee", active: false },
+                { id: "kit_facul",  name: "Faculdade",       icon: "🎓", color: "#f59e0b", active: false },
+                { id: "kit_treino", name: "Treino",          icon: "🏋️", color: "#10b981", active: false },
+                { id: "kit_evento", name: "Evento / Viagem", icon: "✈️", color: "#0ea5e9", active: false }
+            ];
+
+            const items = isPrimaryJp ? [
+                { id: "inv_1",  name: "Maleta de RPG (dados, marcadores e fichas)", category: "cat_rpg",    qty: 1, location: "Maleta", note: "Conferir conjunto completo de dados", kits: ["kit_rpg_gm", "kit_evento"], packed: false },
+                { id: "inv_2",  name: "Livro de regras da campanha",                category: "cat_rpg",    qty: 1, location: "Bolsa",  note: "Pegar o sistema da sessão do dia", kits: ["kit_rpg_gm"], packed: false },
+                { id: "inv_3",  name: "Escudo do Mestre / Apoio",                   category: "cat_rpg",    qty: 1, location: "Maleta", note: "", kits: ["kit_rpg_gm", "kit_evento"], packed: false },
+                { id: "inv_4",  name: "Fichário A5 + folhas e anotações",           category: "cat_edc",    qty: 1, location: "Bolsa",  note: "", kits: ["kit_rpg_gm", "kit_edc", "kit_facul"], packed: false },
+                { id: "inv_5",  name: "Estojo de canetas / lápis",                  category: "cat_edc",    qty: 1, location: "Bolsa",  note: "", kits: ["kit_rpg_gm", "kit_edc", "kit_facul"], packed: false },
+                { id: "inv_6",  name: "Fone de ouvido Bluetooth",                   category: "cat_tech",   qty: 1, location: "Bolsa",  note: "Checar bateria antes de sair", kits: ["kit_edc", "kit_facul", "kit_treino", "kit_evento"], packed: false },
+                { id: "inv_7",  name: "Carregador + cabos + powerbank",             category: "cat_tech",   qty: 1, location: "Bolsa",  note: "", kits: ["kit_rpg_gm", "kit_edc", "kit_facul", "kit_evento"], packed: false },
+                { id: "inv_8",  name: "Notebook / Tablet (se precisar de escudo ou VTT)", category: "cat_tech", qty: 1, location: "Mesa", note: "", kits: ["kit_rpg_gm", "kit_facul"], packed: false },
+                { id: "inv_9",  name: "Garrafa d'água",                             category: "cat_treino", qty: 1, location: "Cozinha", note: "", kits: ["kit_rpg_gm", "kit_edc", "kit_facul", "kit_treino"], packed: false },
+                { id: "inv_10", name: "Roupa / luva / toalha de treino",            category: "cat_treino", qty: 1, location: "Guarda-roupa", note: "", kits: ["kit_treino"], packed: false }
+            ] : [
+                { id: "inv_w1", name: "Carteira, documentos e chaves",              category: "cat_edc",    qty: 1, location: "Bolsa",  note: "", kits: ["kit_edc", "kit_evento"], packed: false },
+                { id: "inv_w2", name: "Carregador + fone de ouvido",                category: "cat_tech",   qty: 1, location: "Bolsa",  note: "", kits: ["kit_edc", "kit_evento"], packed: false },
+                { id: "inv_w3", name: "Garrafa d'água",                             category: "cat_treino", qty: 1, location: "Cozinha", note: "", kits: ["kit_edc", "kit_treino"], packed: false }
+            ];
+
+            return { categories, kits, items };
+        }
+
+        function normalizeInventoryState(rawInv, isPrimaryJp = true) {
+            const base = createDefaultInventorySeed(isPrimaryJp);
+            if (!rawInv || typeof rawInv !== "object") return base;
+
+            const categories = Array.isArray(rawInv.categories) && rawInv.categories.length > 0
+                ? rawInv.categories.map(c => ({
+                    id: c.id || uid(),
+                    name: String(c.name || "Categoria"),
+                    icon: String(c.icon || "📦"),
+                    color: /^#[0-9a-f]{6}$/i.test(c.color || "") ? c.color : "#7852ee"
+                }))
+                : base.categories;
+
+            const kits = Array.isArray(rawInv.kits) && rawInv.kits.length > 0
+                ? rawInv.kits.map(k => ({
+                    id: k.id || uid(),
+                    name: String(k.name || "Situação"),
+                    icon: String(k.icon || "🎒"),
+                    color: /^#[0-9a-f]{6}$/i.test(k.color || "") ? k.color : "#7852ee",
+                    active: Boolean(k.active)
+                }))
+                : base.kits;
+
+            const catIds = new Set(categories.map(c => c.id));
+            const kitIds = new Set(kits.map(k => k.id));
+
+            const items = Array.isArray(rawInv.items) ? rawInv.items.map(it => ({
+                id: it.id || uid(),
+                name: String(it.name || "Item"),
+                category: catIds.has(it.category) ? it.category : (categories[0]?.id || "cat_outros"),
+                qty: Math.max(1, parseInt(it.qty, 10) || 1),
+                location: String(it.location || ""),
+                note: String(it.note || ""),
+                kits: Array.isArray(it.kits) ? it.kits.filter(kid => kitIds.has(kid)) : [],
+                packed: Boolean(it.packed)
+            })) : [];
+
+            return { categories, kits, items };
+        }
 
         function createDefaultPlan2027Seed() {
             return {
@@ -3978,6 +4287,7 @@
                     quarter: validQuarters.includes(g.quarter) ? g.quarter : "Q1",
                     status,
                     progress,
+                    dueDate: /^\d{4}-\d{2}-\d{2}$/.test(String(g.dueDate || "")) ? String(g.dueDate) : "",
                     notes: String(g.notes || ""),
                     milestones,
                     createdAt: typeof g.createdAt === "number" ? g.createdAt : Date.now()
@@ -4194,6 +4504,7 @@
                     },
                     boardgames: createDefaultBoardgamesSeed(),
                     plan2027: createDefaultPlan2027Seed(),
+                    inventory: createDefaultInventorySeed(false),
                     rtdbConfig: {
                         databaseURL: "",
                         uid: "",
@@ -4277,6 +4588,7 @@
                 },
                 boardgames: createDefaultBoardgamesSeed(),
                 plan2027: createDefaultPlan2027Seed(),
+                inventory: createDefaultInventorySeed(true),
                 rtdbConfig: {
                     databaseURL: DEFAULT_RTDB_URL,
                     uid: "jp",
@@ -4469,6 +4781,7 @@
                 },
                 boardgames: normalizeBoardgamesState(raw.boardgames),
                 plan2027: normalizePlan2027State(raw.plan2027),
+                inventory: normalizeInventoryState(raw.inventory, isPrimaryJp),
                 rtdbConfig: {
                     databaseURL: resolvedRtdbUrl,
                     uid: resolvedUid || (isPrimaryJp ? "jp" : ""),
@@ -4500,7 +4813,8 @@
                 (st.boardgames?.places ? st.boardgames.places.length : 0) +
                 (st.plan2027?.goals ? st.plan2027.goals.length : 0) +
                 (st.plan2027?.habits ? st.plan2027.habits.length : 0) +
-                (st.plan2027?.bucketList ? st.plan2027.bucketList.length : 0)
+                (st.plan2027?.bucketList ? st.plan2027.bucketList.length : 0) +
+                (st.inventory?.items ? st.inventory.items.length : 0)
             );
         }
 
@@ -4574,6 +4888,9 @@
         let activePlan27Tab = "goals"; // goals | quarters | habits | reviews
         let activePlan27Area = "all";
         let activePlan27ReviewMonth = "2027-01";
+        let calendarViewMode = "wheel"; // wheel | grid
+        let activeInvTab = "pack"; // pack | catalog
+        let activeInvCatFilter = "all";
 
         const nowDate = new Date();
         let calYear = nowDate.getFullYear();
@@ -5478,6 +5795,8 @@ service cloud.firestore {
                 `;
             } else if (activeModule === "plan2027") {
                 actionsEl.innerHTML = `<button onclick="app.openPlan27GoalModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Meta 2027</button>`;
+            } else if (activeModule === "inventory") {
+                actionsEl.innerHTML = `<button onclick="app.openInvItemModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Item</button>`;
             } else {
                 actionsEl.innerHTML = "";
             }
@@ -6521,14 +6840,319 @@ service cloud.firestore {
                 .sort((a, b) => String(a.data).localeCompare(String(b.data)));
         }
 
+        function isLeapYear(y) {
+            return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+        }
+
+        function dayOfYearIndex(year, monthIdx, day) {
+            const d = new Date(year, monthIdx, day);
+            const start = new Date(year, 0, 1);
+            return Math.floor((d - start) / 86400000);
+        }
+
+        function polarToCartesian(cx, cy, r, angleDeg) {
+            const rad = (angleDeg - 90) * Math.PI / 180;
+            return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+        }
+
+        function describeAnnularSector(cx, cy, rInner, rOuter, startDeg, endDeg) {
+            const p1 = polarToCartesian(cx, cy, rOuter, startDeg);
+            const p2 = polarToCartesian(cx, cy, rOuter, endDeg);
+            const p3 = polarToCartesian(cx, cy, rInner, endDeg);
+            const p4 = polarToCartesian(cx, cy, rInner, startDeg);
+            const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+            return [
+                `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+                `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+                `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+                `A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+                "Z"
+            ].join(" ");
+        }
+
+        function describeArcPath(cx, cy, r, startDeg, endDeg) {
+            const p1 = polarToCartesian(cx, cy, r, startDeg);
+            const p2 = polarToCartesian(cx, cy, r, endDeg);
+            const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+            return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+        }
+
+        function getBrazilSeasonLabel(monthIdx) {
+            if (monthIdx === 11 || monthIdx <= 1) return "☀️ Verão";
+            if (monthIdx >= 2 && monthIdx <= 4) return "🍂 Outono";
+            if (monthIdx >= 5 && monthIdx <= 7) return "❄️ Inverno";
+            return "🌸 Primavera";
+        }
+
+        function renderCircularCalendarWheel(personalEvents, rpgSessions, todayKey) {
+            const host = document.getElementById("calendarWheelSvgHost");
+            if (!host) return;
+
+            const year = calYear;
+            const totalDays = isLeapYear(year) ? 366 : 365;
+            const cx = 300, cy = 300;
+            const monthsPT = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            const seasonDefs = [
+                { name: "Verão",     icon: "☀️", startM: 11, color: "rgba(245, 158, 11, 0.16)" },
+                { name: "Outono",    icon: "🍂", startM: 2,  color: "rgba(234, 88, 12, 0.14)" },
+                { name: "Inverno",   icon: "❄️", startM: 5,  color: "rgba(56, 189, 248, 0.15)" },
+                { name: "Primavera", icon: "🌸", startM: 8,  color: "rgba(16, 185, 129, 0.15)" }
+            ];
+
+            // Mapa de eventos por data dentro do ano exibido
+            const eventsByDate = new Map();
+            let yearEventsCount = 0;
+            (personalEvents || []).forEach(e => {
+                if (!e.date || !e.date.startsWith(`${year}-`)) return;
+                yearEventsCount++;
+                if (!eventsByDate.has(e.date)) eventsByDate.set(e.date, []);
+                eventsByDate.get(e.date).push({ color: e.color || "var(--accent)", title: e.title });
+            });
+            (rpgSessions || []).forEach(s => {
+                if (!s.data || !s.data.startsWith(`${year}-`)) return;
+                yearEventsCount++;
+                if (!eventsByDate.has(s.data)) eventsByDate.set(s.data, []);
+                eventsByDate.get(s.data).push({ color: "#38bdf8", title: `🎲 ${s.titulo}` });
+            });
+            const p27GoalsAll = year === 2027 ? (ensurePlan27State().goals || []) : [];
+            p27GoalsAll.forEach(g => {
+                if (g.dueDate && g.dueDate.startsWith("2027-")) {
+                    const area = PLAN27_AREAS[g.area] || PLAN27_AREAS.carreira;
+                    yearEventsCount++;
+                    if (!eventsByDate.has(g.dueDate)) eventsByDate.set(g.dueDate, []);
+                    eventsByDate.get(g.dueDate).push({ color: area.color, title: `🎯 ${g.title} (${g.progress}%)` });
+                }
+            });
+
+            // 1) Setores de Estações (anel médio, estilo o mural circular)
+            const seasonRanges = [
+                { start: 0, end: 80, color: "rgba(245, 158, 11, 0.13)", icon: "☀️" },
+                { start: 80, end: 172, color: "rgba(234, 88, 12, 0.11)", icon: "🍂" },
+                { start: 172, end: 265, color: "rgba(56, 189, 248, 0.13)", icon: "❄️" },
+                { start: 265, end: 355, color: "rgba(16, 185, 129, 0.13)", icon: "🌸" },
+                { start: 355, end: totalDays, color: "rgba(245, 158, 11, 0.13)", icon: "" }
+            ];
+            let svgParts = [];
+            let defsParts = [];
+
+            // Fundo suave do disco
+            svgParts.push(`<circle cx="${cx}" cy="${cy}" r="286" fill="var(--bg-input)" stroke="var(--border-strong)" stroke-width="2" />`);
+
+            // Quadrantes das estações (r = 128..212)
+            seasonRanges.forEach(sr => {
+                const a1 = (sr.start / totalDays) * 360;
+                const a2 = (sr.end / totalDays) * 360;
+                svgParts.push(`<path d="${describeAnnularSector(cx, cy, 128, 212, a1, a2)}" fill="${sr.color}" stroke="none" />`);
+                if (sr.icon) {
+                    const midA = (a1 + a2) / 2;
+                    const pos = polarToCartesian(cx, cy, 170, midA);
+                    svgParts.push(`<text x="${pos.x.toFixed(1)}" y="${pos.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="16" opacity="0.72">${sr.icon}</text>`);
+                }
+            });
+
+            // Anel listrado decorativo interno (r = 96..128) inspirado na foto
+            const stripeCount = 48;
+            for (let i = 0; i < stripeCount; i++) {
+                const a1 = (i / stripeCount) * 360;
+                const a2 = ((i + 1) / stripeCount) * 360;
+                const fill = i % 2 === 0
+                    ? "color-mix(in srgb, var(--accent) 22%, var(--bg-panel))"
+                    : "color-mix(in srgb, var(--border-color) 40%, var(--bg-input))";
+                svgParts.push(`<path d="${describeAnnularSector(cx, cy, 96, 128, a1, a2)}" fill="${fill}" opacity="0.78" />`);
+            }
+            svgParts.push(`<circle cx="${cx}" cy="${cy}" r="128" fill="none" stroke="var(--border-strong)" stroke-width="1.4" />`);
+            svgParts.push(`<circle cx="${cx}" cy="${cy}" r="96" fill="var(--bg-panel)" stroke="var(--border-strong)" stroke-width="2" />`);
+
+            // 2) Anel dos 12 Meses (r = 212..282) + rótulos curvados
+            let dayCursor = 0;
+            for (let m = 0; m < 12; m++) {
+                const daysInM = new Date(year, m + 1, 0).getDate();
+                const startDeg = (dayCursor / totalDays) * 360;
+                const endDeg = ((dayCursor + daysInM) / totalDays) * 360;
+                const isActiveMonth = m === calMonth;
+
+                const arcFill = isActiveMonth
+                    ? "color-mix(in srgb, var(--accent) 24%, var(--bg-panel))"
+                    : (m % 2 === 0 ? "var(--bg-panel)" : "var(--bg-panel-alt)");
+                const arcStroke = isActiveMonth ? "var(--accent)" : "var(--border-color)";
+
+                svgParts.push(`
+                    <path d="${describeAnnularSector(cx, cy, 212, 282, startDeg, endDeg)}"
+                          fill="${arcFill}" stroke="${arcStroke}" stroke-width="${isActiveMonth ? 2.2 : 1}"
+                          class="cal-wheel-month-arc"
+                          onclick="app.selectCalendarMonthFromWheel(${m})">
+                        <title>${monthsPT[m]} ${year} (clique para focar)</title>
+                    </path>
+                `);
+
+                // Caminho curvado para o nome do mês
+                const pathId = `calArcM-${m}`;
+                const pad = 2.2;
+                defsParts.push(`<path id="${pathId}" d="${describeArcPath(cx, cy, 266, startDeg + pad, endDeg - pad)}" />`);
+                svgParts.push(`
+                    <text font-size="${isActiveMonth ? "11.5" : "10"}" font-weight="${isActiveMonth ? "700" : "600"}"
+                          fill="${isActiveMonth ? "var(--accent-text)" : "var(--text-main)"}"
+                          style="pointer-events:none; letter-spacing:0.04em;">
+                        <textPath href="#${pathId}" startOffset="50%" text-anchor="middle">${monthsPT[m].toUpperCase()}</textPath>
+                    </text>
+                `);
+
+                // Tracinhos dos dias deste mês (r = 212..246)
+                for (let d = 1; d <= daysInM; d++) {
+                    const dIdx = dayCursor + (d - 1);
+                    const angle = ((dIdx + 0.5) / totalDays) * 360;
+                    const dateKey = `${year}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+                    const isSel = dateKey === selectedDateKey;
+                    const isTod = dateKey === todayKey;
+                    const dayEvs = eventsByDate.get(dateKey) || [];
+
+                    const isMajor = d === 1 || d % 5 === 0;
+                    const rIn = 212;
+                    const rOut = isSel || isTod ? 248 : (isMajor ? 236 : 226);
+                    const p1 = polarToCartesian(cx, cy, rIn, angle);
+                    const p2 = polarToCartesian(cx, cy, rOut, angle);
+
+                    const tickStroke = isSel
+                        ? "var(--accent)"
+                        : (isTod ? "#10b981" : (isMajor ? "var(--border-strong)" : "var(--border-color)"));
+                    const tickWidth = isSel ? 2.8 : (isTod ? 2.4 : (isMajor ? 1.2 : 0.7));
+
+                    svgParts.push(`
+                        <line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
+                              stroke="${tickStroke}" stroke-width="${tickWidth}" style="cursor:pointer;"
+                              onclick="app.selectCalendarDate('${dateKey}')">
+                            <title>${d}/${m + 1}/${year}${dayEvs.length ? ` • ${dayEvs.length} evento(s)` : ""}</title>
+                        </line>
+                    `);
+
+                    // Pinos coloridos para eventos do dia (como os pins no mural!)
+                    if (dayEvs.length > 0) {
+                        dayEvs.slice(0, 3).forEach((ev, eIdx) => {
+                            const pinR = 238 - eIdx * 11;
+                            const pp = polarToCartesian(cx, cy, pinR, angle);
+                            svgParts.push(`
+                                <circle cx="${pp.x.toFixed(1)}" cy="${pp.y.toFixed(1)}" r="${isSel ? 5.2 : 4.2}"
+                                        fill="${ev.color}" stroke="var(--bg-base)" stroke-width="1.3"
+                                        class="cal-wheel-pin"
+                                        onclick="app.selectCalendarDate('${dateKey}')">
+                                    <title>${d}/${m + 1}: ${esc(ev.title)}</title>
+                                </circle>
+                            `);
+                        });
+                    }
+
+                    // Ponteiro destaque do dia selecionado
+                    if (isSel) {
+                        const selP = polarToCartesian(cx, cy, 200, angle);
+                        const selTip = polarToCartesian(cx, cy, 212, angle);
+                        svgParts.push(`<line x1="${selP.x.toFixed(1)}" y1="${selP.y.toFixed(1)}" x2="${selTip.x.toFixed(1)}" y2="${selTip.y.toFixed(1)}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" />`);
+                        svgParts.push(`<circle cx="${selP.x.toFixed(1)}" cy="${selP.y.toFixed(1)}" r="4.5" fill="var(--accent)" />`);
+                    }
+                    // Bolinha verde de HOJE
+                    if (isTod) {
+                        const todP = polarToCartesian(cx, cy, 252, angle);
+                        svgParts.push(`<circle cx="${todP.x.toFixed(1)}" cy="${todP.y.toFixed(1)}" r="4" fill="#10b981" stroke="var(--bg-base)" stroke-width="1.2"><title>Hoje (${d}/${m + 1}/${year})</title></circle>`);
+                    }
+                }
+                dayCursor += daysInM;
+            }
+
+            // 2.5) Metas de 2027 no anel dos trimestres (quando o ano exibido é 2027)
+            if (year === 2027 && p27GoalsAll.length > 0) {
+                const qBounds = {
+                    Q1: { startDeg: 6,   endDeg: 84 },
+                    Q2: { startDeg: 96,  endDeg: 174 },
+                    Q3: { startDeg: 186, endDeg: 264 },
+                    Q4: { startDeg: 276, endDeg: 354 }
+                };
+                Object.entries(qBounds).forEach(([qId, qb]) => {
+                    const qGoals = p27GoalsAll.filter(g => g.quarter === qId);
+                    if (qGoals.length === 0) return;
+                    const step = (qb.endDeg - qb.startDeg) / (qGoals.length + 1);
+                    qGoals.forEach((g, idx) => {
+                        const area = PLAN27_AREAS[g.area] || PLAN27_AREAS.carreira;
+                        const angle = qb.startDeg + step * (idx + 1);
+                        const rPin = idx % 2 === 0 ? 156 : 184;
+                        const pt = polarToCartesian(cx, cy, rPin, angle);
+                        const isDone = g.status === "done";
+                        svgParts.push(`
+                            <g class="cal-wheel-pin" onclick="app.openPlan27GoalModal('${g.id}')">
+                                <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="8.5"
+                                        fill="${area.color}" fill-opacity="${isDone ? "0.45" : "0.92"}"
+                                        stroke="var(--bg-base)" stroke-width="1.8" />
+                                <text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="8.5" style="pointer-events:none;">${isDone ? "✓" : area.icon}</text>
+                                <title>🎯 ${qId}: ${esc(g.title)} (${g.progress}%) — clique para editar</title>
+                            </g>
+                        `);
+                    });
+                });
+            }
+
+            // 3) Medalhão Central: Ano, Estação, Dia Selecionado e Contagem
+            const [sy, sm, sd] = selectedDateKey.split("-").map(Number);
+            const selLabel = (sy && sm && sd) ? `${String(sd).padStart(2, "0")} ${monthsPT[sm - 1].slice(0, 3)}` : "--";
+            svgParts.push(`
+                <g style="pointer-events:none;">
+                    <text x="${cx}" y="${cy - 34}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-text)" style="letter-spacing:0.12em;">RODA DO ANO</text>
+                    <text x="${cx}" y="${cy + 2}" text-anchor="middle" font-size="34" font-weight="800" fill="var(--text-main)" class="mono">${year}</text>
+                    <text x="${cx}" y="${cy + 26}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-main)">${esc(selLabel)} • ${getBrazilSeasonLabel(calMonth)}</text>
+                    <text x="${cx}" y="${cy + 46}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">${yearEventsCount} evento(s) no ano</text>
+                </g>
+            `);
+
+            host.innerHTML = `
+                <svg viewBox="0 0 600 600" class="cal-wheel-svg" role="img" aria-label="Calendário Circular de ${year}">
+                    <defs>${defsParts.join("")}</defs>
+                    ${svgParts.join("")}
+                </svg>
+            `;
+
+            // 4) Faixa interativa dos dias do mês focado (toque fácil no celular)
+            const stripTitle = document.getElementById("calWheelMonthBarTitle");
+            if (stripTitle) {
+                stripTitle.textContent = `${monthsPT[calMonth]} de ${year}`;
+            }
+            const strip = document.getElementById("calWheelMonthDaysStrip");
+            if (strip) {
+                const daysInM = new Date(year, calMonth + 1, 0).getDate();
+                let stripHtml = "";
+                for (let d = 1; d <= daysInM; d++) {
+                    const key = `${year}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+                    const evs = eventsByDate.get(key) || [];
+                    const isSel = key === selectedDateKey;
+                    const isTod = key === todayKey;
+                    const dotColor = evs[0]?.color || "";
+                    stripHtml += `
+                        <button type="button" onclick="app.selectCalendarDate('${key}')" class="w-8 h-8 rounded-lg text-[11px] mono font-bold flex flex-col items-center justify-center relative transition-all ${isSel ? "btn-primary" : (isTod ? "theme-panel border-2" : "theme-panel border theme-border theme-hover theme-text")}" style="${isTod && !isSel ? "border-color:#10b981;" : ""}">
+                            <span>${d}</span>
+                            ${dotColor ? `<span class="w-1.5 h-1.5 rounded-full absolute bottom-0.5" style="background:${isSel ? "#fff" : dotColor};"></span>` : ""}
+                        </button>
+                    `;
+                }
+                strip.innerHTML = stripHtml;
+            }
+        }
+
         function renderCalendar() {
             const monthLabel = document.getElementById("calendarMonthLabel");
             const daysGrid = document.getElementById("calendarDaysGrid");
+            const wheelW = document.getElementById("calendarWheelWrapper");
+            const gridW = document.getElementById("calendarGridWrapper");
+            const btnW = document.getElementById("btnCalModeWheel");
+            const btnG = document.getElementById("btnCalModeGrid");
             if (!daysGrid) return;
+
+            const isWheel = calendarViewMode === "wheel";
+            wheelW?.classList.toggle("hidden", !isWheel);
+            gridW?.classList.toggle("hidden", isWheel);
+            if (btnW) btnW.className = `px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${isWheel ? "btn-primary" : "btn-ghost"}`;
+            if (btnG) btnG.className = `px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${!isWheel ? "btn-primary" : "btn-ghost"}`;
 
             const monthDate = new Date(calYear, calMonth, 1);
             if (monthLabel) {
-                monthLabel.textContent = monthDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+                monthLabel.textContent = isWheel
+                    ? `Roda de ${calYear}`
+                    : monthDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
             }
 
             const firstDow = monthDate.getDay();
@@ -6543,12 +7167,14 @@ service cloud.firestore {
                 const key = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
                 const dayPersonal = personalEvents.filter(e => e.date === key);
                 const dayRpg = rpgSessions.filter(s => s.data === key);
+                const dayGoals27 = (ensurePlan27State().goals || []).filter(g => g.dueDate === key);
                 const isSelected = key === selectedDateKey;
                 const isToday = key === todayKey;
 
                 const dots = [
-                    ...dayPersonal.slice(0, 3).map(e => `<span class="w-1.5 h-1.5 rounded-full" style="background:${e.color || "var(--accent)"};"></span>`),
-                    ...dayRpg.slice(0, 2).map(() => `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>`)
+                    ...dayPersonal.slice(0, 2).map(e => `<span class="w-1.5 h-1.5 rounded-full" style="background:${e.color || "var(--accent)"};"></span>`),
+                    ...dayRpg.slice(0, 2).map(() => `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>`),
+                    ...dayGoals27.slice(0, 2).map(g => `<span class="w-1.5 h-1.5 rounded-full" style="background:${(PLAN27_AREAS[g.area] || PLAN27_AREAS.carreira).color};"></span>`)
                 ].join("");
 
                 html += `
@@ -6559,6 +7185,9 @@ service cloud.firestore {
                 `;
             }
             daysGrid.innerHTML = html;
+            if (isWheel) {
+                renderCircularCalendarWheel(personalEvents, rpgSessions, todayKey);
+            }
 
             // Painel do dia selecionado
             const [sy, sm, sd] = selectedDateKey.split("-").map(Number);
@@ -6567,14 +7196,28 @@ service cloud.firestore {
                 selHeading.textContent = new Date(sy, sm - 1, sd).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
             }
 
+            const p27Goals = ensurePlan27State().goals || [];
             const dayPersonal = personalEvents.filter(e => e.date === selectedDateKey).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
             const dayRpg = rpgSessions.filter(s => s.data === selectedDateKey);
+            const dayGoals27 = p27Goals.filter(g => g.dueDate === selectedDateKey);
             const dayList = document.getElementById("selectedDayEventsList");
             if (dayList) {
-                if (dayPersonal.length === 0 && dayRpg.length === 0) {
+                if (dayPersonal.length === 0 && dayRpg.length === 0 && dayGoals27.length === 0) {
                     dayList.innerHTML = `<p class="text-xs theme-muted italic">Nenhum compromisso neste dia.</p>`;
                 } else {
                     dayList.innerHTML = [
+                        ...dayGoals27.map(g => {
+                            const area = PLAN27_AREAS[g.area] || PLAN27_AREAS.carreira;
+                            return `
+                                <div class="theme-sub-card p-2.5 flex items-center justify-between gap-2 cursor-pointer theme-hover" onclick="app.openPlan27GoalModal('${g.id}')" style="border-left: 3px solid ${area.color};">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold theme-text truncate">🎯 ${esc(g.title)}</div>
+                                        <div class="text-[11px] theme-muted">${area.short} • <span class="mono">${g.progress}%</span></div>
+                                    </div>
+                                    <span class="tag-pill text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">META 2027</span>
+                                </div>
+                            `;
+                        }),
                         ...dayRpg.map(s => `
                             <div class="theme-sub-card p-2.5 flex items-center justify-between gap-2" style="border-left: 3px solid #38bdf8;">
                                 <div class="min-w-0">
@@ -6597,12 +7240,62 @@ service cloud.firestore {
                 }
             }
 
+            // Card de Metas de 2027 no Calendário
+            const calP27Card = document.getElementById("calPlan27Card");
+            if (calP27Card) {
+                const activeQ = calMonth <= 2 ? "Q1" : (calMonth <= 5 ? "Q2" : (calMonth <= 8 ? "Q3" : "Q4"));
+                const qGoals = p27Goals.filter(g => g.quarter === activeQ);
+                const yearGoals = p27Goals.filter(g => g.quarter === "YEAR");
+
+                if (calYear !== 2027) {
+                    calP27Card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold theme-text">🎯 Metas de 2027 (${p27Goals.length})</div>
+                                <div class="text-[11px] theme-muted">Mude a roda para 2027 para ver suas metas nos trimestres.</div>
+                            </div>
+                            <button onclick="app.goToCalendar2027()" class="btn-primary px-3 py-1.5 text-xs font-bold shrink-0">Ver 2027 →</button>
+                        </div>
+                    `;
+                } else {
+                    const showList = [...qGoals, ...yearGoals];
+                    calP27Card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 border-b theme-border pb-2.5">
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider theme-accent-text">🎯 Metas de 2027 • ${activeQ} + Ano Todo</h4>
+                                <p class="text-[10px] theme-muted">${qGoals.length} meta(s) em ${activeQ} • ${yearGoals.length} contínua(s)</p>
+                            </div>
+                            <button onclick="app.switchModule('plan2027')" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold shrink-0">Abrir 2027</button>
+                        </div>
+                        ${showList.length === 0
+                            ? `<p class="text-xs theme-muted italic">Nenhuma meta cadastrada para ${activeQ} ainda.</p>`
+                            : `<div class="space-y-2 max-h-60 overflow-y-auto pr-0.5">
+                                ${showList.map(g => {
+                                    const area = PLAN27_AREAS[g.area] || PLAN27_AREAS.carreira;
+                                    return `
+                                        <button type="button" onclick="app.openPlan27GoalModal('${g.id}')" class="w-full theme-sub-card p-2.5 text-left space-y-1.5 theme-hover" style="border-left: 3px solid ${area.color};">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-xs font-bold theme-text truncate ${g.status === "done" ? "line-through opacity-60" : ""}">${area.icon} ${esc(g.title)}</span>
+                                                <span class="mono text-[10px] font-bold theme-muted shrink-0">${g.quarter === "YEAR" ? "♾️" : g.quarter} • ${g.progress}%</span>
+                                            </div>
+                                            <div class="w-full h-1.5 rounded-full theme-panel overflow-hidden">
+                                                <div class="h-full" style="width:${g.progress}%; background:${area.color};"></div>
+                                            </div>
+                                        </button>
+                                    `;
+                                }).join("")}
+                            </div>`}
+                    `;
+                }
+            }
+
             // Próximos compromissos
             const upcomingEl = document.getElementById("upcomingEventsList");
             if (upcomingEl) {
                 const combined = [
                     ...personalEvents.filter(e => e.date >= todayKey).map(e => ({ date: e.date, time: e.time || "", title: e.title, color: e.color || "var(--accent)", badge: "" })),
-                    ...rpgSessions.filter(s => s.data >= todayKey).map(s => ({ date: s.data, time: s.hora || "", title: `🎲 ${s.titulo}`, color: "#38bdf8", badge: "RPG" }))
+                    ...rpgSessions.filter(s => s.data >= todayKey).map(s => ({ date: s.data, time: s.hora || "", title: `🎲 ${s.titulo}`, color: "#38bdf8", badge: "RPG" })),
+                    ...p27Goals.filter(g => g.dueDate && g.dueDate >= todayKey && g.status !== "done").map(g => ({ date: g.dueDate, time: "", title: `🎯 ${g.title}`, color: (PLAN27_AREAS[g.area] || PLAN27_AREAS.carreira).color, badge: "2027" }))
                 ].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).slice(0, 8);
 
                 upcomingEl.innerHTML = combined.length === 0
@@ -8433,6 +9126,7 @@ service cloud.firestore {
                             <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white shrink-0" style="background:${area.color};">${area.short}</span>
                                 <span class="theme-sub-card text-[10px] font-bold mono px-2 py-0.5 theme-text shrink-0">${qLabel}</span>
+                                ${g.dueDate ? `<button type="button" onclick="app.jumpToCalendarDate('${g.dueDate}')" class="tag-pill text-[10px] font-bold mono px-2 py-0.5 rounded-full hover:underline shrink-0" title="Ver na Roda de 2027">🎯 ${g.dueDate.split("-").reverse().join("/")}</button>` : ""}
                                 <span class="${stMeta.cls} text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">${stMeta.label}</span>
                             </div>
                             <div class="flex items-center gap-0.5 shrink-0">
@@ -8703,6 +9397,224 @@ service cloud.firestore {
             renderPlan27MonthlyReviews();
         }
 
+
+        // =========================================================
+        // 21.9. MÓDULO 14: INVENTÁRIO & MOCHILA (O QUE LEVAR)
+        // =========================================================
+        function ensureInventoryState() {
+            if (!state.inventory || typeof state.inventory !== "object") {
+                state.inventory = createDefaultInventorySeed(Boolean(currentAccount?.isPrimaryJp));
+            }
+            if (!Array.isArray(state.inventory.categories) || state.inventory.categories.length === 0) {
+                state.inventory.categories = createDefaultInventorySeed(Boolean(currentAccount?.isPrimaryJp)).categories;
+            }
+            if (!Array.isArray(state.inventory.kits) || state.inventory.kits.length === 0) {
+                state.inventory.kits = createDefaultInventorySeed(Boolean(currentAccount?.isPrimaryJp)).kits;
+            }
+            if (!Array.isArray(state.inventory.items)) state.inventory.items = [];
+            return state.inventory;
+        }
+
+        function renderInventoryPackView() {
+            const inv = ensureInventoryState();
+            const kitSel = document.getElementById("invKitsSelector");
+            if (kitSel) {
+                kitSel.innerHTML = inv.kits.map(k => {
+                    const count = inv.items.filter(it => (it.kits || []).includes(k.id)).length;
+                    const act = Boolean(k.active);
+                    return `
+                        <div onclick="app.toggleInvKitActive('${k.id}')" class="p-3 rounded-xl border-2 cursor-pointer transition-all flex items-center justify-between gap-2 select-none ${act ? "shadow-md" : "theme-sub-card theme-hover opacity-80"}" style="${act ? `border-color:${k.color}; background: color-mix(in srgb, ${k.color} 16%, var(--bg-input));` : ""}">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-lg shrink-0">${esc(k.icon || "🎒")}</span>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold theme-text truncate">${esc(k.name)}</div>
+                                    <div class="text-[10px] mono theme-muted">${count} ${count === 1 ? "item" : "itens"}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="w-4 h-4 rounded-full border flex items-center justify-center text-[10px] font-bold" style="${act ? `background:${k.color}; border-color:${k.color}; color:#fff;` : "border-color: var(--border-strong);"}">${act ? "✓" : ""}</span>
+                                ${inv.kits.length > 1 ? `<button type="button" onclick="event.stopPropagation(); app.deleteInvKit('${k.id}')" class="btn-danger-ghost p-0.5 text-[10px]" title="Excluir situação">✕</button>` : ""}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            const packBox = document.getElementById("invPackContainer");
+            if (!packBox) return;
+
+            const activeKits = inv.kits.filter(k => k.active);
+            if (activeKits.length === 0) {
+                packBox.innerHTML = `
+                    <div class="text-center py-8 space-y-2">
+                        <div class="text-3xl">🎒</div>
+                        <div class="text-sm font-bold theme-text">Marque uma situação acima para ver o que levar</div>
+                        <p class="text-xs theme-muted">Por exemplo, clique em <strong>🎲 Vou Mestrar RPG</strong> para abrir a lista da sua mesa na hora.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const activeKitIds = new Set(activeKits.map(k => k.id));
+            const neededItems = inv.items.filter(it => (it.kits || []).some(kid => activeKitIds.has(kid)));
+            const packedCount = neededItems.filter(it => it.packed).length;
+            const totalNeeded = neededItems.length;
+            const pct = totalNeeded ? Math.round((packedCount / totalNeeded) * 100) : 0;
+            const allReady = totalNeeded > 0 && packedCount === totalNeeded;
+
+            // Agrupa os itens necessários por categoria
+            const grouped = [];
+            inv.categories.forEach(cat => {
+                const list = neededItems.filter(it => it.category === cat.id);
+                if (list.length > 0) grouped.push({ cat, list });
+            });
+            const otherList = neededItems.filter(it => !inv.categories.some(c => c.id === it.category));
+            if (otherList.length > 0) {
+                grouped.push({ cat: { id: "other", name: "Outros", icon: "📦", color: "#71717a" }, list: otherList });
+            }
+
+            const activeNames = activeKits.map(k => `${k.icon} ${k.name}`).join(" + ");
+
+            packBox.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b theme-border pb-3">
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-bold uppercase tracking-widest theme-accent-text">CHECKLIST DA MOCHILA</div>
+                        <h4 class="font-bold text-sm sm:text-base theme-text truncate">${esc(activeNames)}</h4>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                        <span class="mono text-xs font-bold px-2.5 py-1 rounded-full ${allReady ? "badge-emerald" : "tag-pill"}">${packedCount}/${totalNeeded} (${pct}%)</span>
+                        ${packedCount > 0 ? `<button onclick="app.resetInvPacked()" class="btn-secondary px-2.5 py-1.5 text-xs font-semibold" title="Desmarcar tudo para próxima vez">↺ Desmarcar</button>` : ""}
+                        <button onclick="app.openInvItemModal(null, true)" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Item aqui</button>
+                    </div>
+                </div>
+
+                <div class="w-full h-2.5 rounded-full theme-sub-card overflow-hidden">
+                    <div class="h-full transition-all duration-300" style="width:${pct}%; background-color:${allReady ? "#10b981" : "var(--accent)"};"></div>
+                </div>
+
+                ${allReady ? `
+                    <div class="badge-emerald px-4 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+                        <span>✅ Tudo conferido e na mochila! Pronto para sair.</span>
+                        <button onclick="app.resetInvPacked()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold shrink-0">Resetar</button>
+                    </div>
+                ` : ""}
+
+                ${totalNeeded === 0 ? `
+                    <div class="theme-sub-card p-6 text-center space-y-2">
+                        <p class="text-xs theme-muted">Nenhum item vinculado a esta situação ainda.</p>
+                        <button onclick="app.openInvItemModal(null, true)" class="btn-primary px-3.5 py-2 text-xs font-bold">+ Cadastrar Primeiro Item</button>
+                    </div>
+                ` : `
+                    <div class="space-y-4">
+                        ${grouped.map(({ cat, list }) => `
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-1.5 text-xs font-bold theme-muted uppercase tracking-wider">
+                                    <span>${esc(cat.icon)}</span>
+                                    <span>${esc(cat.name)}</span>
+                                    <span class="mono text-[10px] opacity-75">(${list.filter(i => i.packed).length}/${list.length})</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    ${list.map(it => `
+                                        <div class="theme-sub-card px-3 py-2.5 flex items-start justify-between gap-2 transition-all ${it.packed ? "opacity-60" : ""}" style="border-left: 3px solid ${cat.color};">
+                                            <label class="flex items-start gap-2.5 flex-1 cursor-pointer min-w-0">
+                                                <input type="checkbox" ${it.packed ? "checked" : ""} onchange="app.toggleInvItemPacked('${it.id}')" class="w-4 h-4 mt-0.5 checkbox-accent rounded shrink-0">
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="text-xs sm:text-sm font-bold theme-text break-words ${it.packed ? "line-through" : ""}">
+                                                        ${esc(it.name)}${it.qty > 1 ? ` <span class="mono text-[11px] theme-accent-text">×${it.qty}</span>` : ""}
+                                                    </div>
+                                                    ${(it.location || it.note) ? `<div class="text-[11px] theme-muted truncate">${it.location ? `📍 ${esc(it.location)}` : ""}${it.location && it.note ? " • " : ""}${it.note ? esc(it.note) : ""}</div>` : ""}
+                                                </div>
+                                            </label>
+                                            <button onclick="app.openInvItemModal('${it.id}')" class="btn-ghost p-1 text-xs shrink-0" title="Editar item">✏️</button>
+                                        </div>
+                                    `).join("")}
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                `}
+            `;
+        }
+
+        function renderInventoryCatalogView() {
+            const inv = ensureInventoryState();
+            const catEl = document.getElementById("invCategoryFilters");
+            if (catEl) {
+                catEl.innerHTML = [
+                    `<button onclick="app.setInvCatFilter('all')" class="px-2.5 py-1 text-xs font-semibold shrink-0 ${activeInvCatFilter === "all" ? "btn-primary" : "btn-secondary"}">Todas (${inv.items.length})</button>`,
+                    ...inv.categories.map(c => {
+                        const cnt = inv.items.filter(it => it.category === c.id).length;
+                        const act = activeInvCatFilter === c.id;
+                        return `<button onclick="app.setInvCatFilter('${c.id}')" class="px-2.5 py-1 text-xs font-semibold shrink-0 ${act ? "btn-primary" : "btn-secondary"}">${esc(c.icon)} ${esc(c.name)} (${cnt})</button>`;
+                    })
+                ].join("");
+            }
+
+            const kitSel = document.getElementById("invKitFilterSelect");
+            if (kitSel) {
+                const prev = kitSel.value || "all";
+                kitSel.innerHTML = `<option value="all">Todas situações</option>` +
+                    inv.kits.map(k => `<option value="${k.id}">${esc(k.icon)} ${esc(k.name)}</option>`).join("");
+                kitSel.value = Array.from(kitSel.options).some(o => o.value === prev) ? prev : "all";
+            }
+
+            const q = (document.getElementById("invSearchInput")?.value || "").trim().toLowerCase();
+            const kitF = kitSel?.value || "all";
+
+            const filtered = inv.items.filter(it => {
+                if (activeInvCatFilter !== "all" && it.category !== activeInvCatFilter) return false;
+                if (kitF !== "all" && !(it.kits || []).includes(kitF)) return false;
+                if (!q) return true;
+                return `${it.name} ${it.location} ${it.note}`.toLowerCase().includes(q);
+            });
+
+            const grid = document.getElementById("invCatalogGrid");
+            if (!grid) return;
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full theme-surface-card p-8 text-center theme-muted text-sm">Nenhum item encontrado neste filtro.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(it => {
+                const cat = inv.categories.find(c => c.id === it.category) || { name: "Outros", icon: "📦", color: "#71717a" };
+                const itemKits = (it.kits || []).map(kid => inv.kits.find(k => k.id === kid)).filter(Boolean);
+                return `
+                    <div class="theme-surface-card p-3.5 space-y-2.5 flex flex-col" style="border-left: 4px solid ${cat.color};">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${cat.color};">${esc(cat.icon)} ${esc(cat.name)}</span>
+                                <h4 class="font-bold text-sm theme-text mt-1.5 break-words">${esc(it.name)}${it.qty > 1 ? ` <span class="mono text-xs theme-accent-text">×${it.qty}</span>` : ""}</h4>
+                            </div>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button onclick="app.openInvItemModal('${it.id}')" class="btn-ghost p-1 text-xs">✏️</button>
+                                <button onclick="app.deleteInvItem('${it.id}')" class="btn-danger-ghost p-1 text-xs">🗑️</button>
+                            </div>
+                        </div>
+                        ${it.location ? `<div class="text-xs theme-muted">📍 ${esc(it.location)}</div>` : ""}
+                        ${it.note ? `<p class="text-[11px] theme-muted">${esc(it.note)}</p>` : ""}
+                        <div class="pt-2 border-t theme-border flex flex-wrap gap-1 mt-auto">
+                            ${itemKits.length > 0
+                                ? itemKits.map(k => `<span class="tag-pill text-[10px] font-semibold px-2 py-0.5 rounded-full">${esc(k.icon)} ${esc(k.name)}</span>`).join("")
+                                : `<span class="text-[10px] theme-muted italic">Sem situação vinculada</span>`}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderInventory() {
+            document.querySelectorAll(".inv-subtab-btn").forEach(btn => {
+                const act = btn.dataset.invtab === activeInvTab;
+                btn.className = `inv-subtab-btn px-3 py-2 text-xs font-bold shrink-0 ${act ? "btn-primary" : "btn-ghost"}`;
+            });
+            document.querySelectorAll(".inv-subview").forEach(el => {
+                el.classList.toggle("hidden", el.id !== `invSub-${activeInvTab}`);
+            });
+
+            renderInventoryPackView();
+            renderInventoryCatalogView();
+        }
+
         // =========================================================
         // 22. CONTAS / PERFIS / LOGIN & RENDERIZAÇÃO GLOBAL
         // =========================================================
@@ -8772,6 +9684,7 @@ service cloud.firestore {
             renderEnergy();
             renderBoardgames();
             renderPlan2027();
+            renderInventory();
             updateRtdbStatusUI();
             updateSyncUI();
         }
@@ -8882,6 +9795,8 @@ service cloud.firestore {
                     renderBoardgames();
                 } else if (modId === "plan2027") {
                     renderPlan2027();
+                } else if (modId === "inventory") {
+                    renderInventory();
                 }
             },
             openMobileMore: () => {
@@ -9998,11 +10913,44 @@ service cloud.firestore {
 
             // --- Módulo 6: Calendário + Agenda RPG ---
             renderCalendar,
+            setCalendarViewMode: (mode) => {
+                calendarViewMode = mode === "grid" ? "grid" : "wheel";
+                renderCalendar();
+            },
+            shiftCalendarNav: (delta) => {
+                if (calendarViewMode === "wheel") {
+                    calYear += delta;
+                    renderCalendar();
+                } else {
+                    window.app.shiftCalendarMonth(delta);
+                }
+            },
+            selectCalendarMonthFromWheel: (monthIdx) => {
+                calMonth = Math.max(0, Math.min(11, parseInt(monthIdx, 10) || 0));
+                const [sy, sm, sd] = selectedDateKey.split("-").map(Number);
+                const maxDay = new Date(calYear, calMonth + 1, 0).getDate();
+                const keepDay = Math.min(maxDay, sd || 1);
+                selectedDateKey = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(keepDay).padStart(2, "0")}`;
+                renderCalendar();
+            },
             shiftCalendarMonth: (delta) => {
                 calMonth += delta;
                 if (calMonth < 0) { calMonth = 11; calYear--; }
                 if (calMonth > 11) { calMonth = 0; calYear++; }
                 renderCalendar();
+            },
+            goToCalendar2027: () => {
+                calYear = 2027;
+                if (!selectedDateKey.startsWith("2027-")) {
+                    calMonth = 0;
+                    selectedDateKey = "2027-01-01";
+                }
+                renderCalendar();
+            },
+            jumpToCalendarDate: (dateKey) => {
+                if (!dateKey) return;
+                window.app.switchModule("calendar");
+                window.app.selectCalendarDate(dateKey);
             },
             goToToday: () => {
                 const d = new Date();
@@ -11158,6 +12106,8 @@ service cloud.firestore {
                 const prog = g?.progress || 0;
                 document.getElementById("p27GoalProgressInput").value = String(prog);
                 document.getElementById("p27GoalProgVal").textContent = `${prog}%`;
+                const dInp = document.getElementById("p27GoalDateInput");
+                if (dInp) dInp.value = g?.dueDate || "";
                 document.getElementById("p27GoalNotesInput").value = g?.notes || "";
                 document.getElementById("p27GoalMilestonesInput").value = "";
                 document.getElementById("p27InitialMilestonesWrap")?.classList.toggle("hidden", Boolean(g));
@@ -11173,6 +12123,7 @@ service cloud.firestore {
                 const area = document.getElementById("p27GoalAreaInput").value;
                 const quarter = document.getElementById("p27GoalQuarterInput").value;
                 const status = document.getElementById("p27GoalStatusInput").value;
+                const dueDate = (document.getElementById("p27GoalDateInput")?.value || "").trim();
                 const notes = document.getElementById("p27GoalNotesInput").value.trim();
                 let progress = parseInt(document.getElementById("p27GoalProgressInput").value, 10) || 0;
 
@@ -11186,7 +12137,7 @@ service cloud.firestore {
                         } else if (status === "done") {
                             progress = 100;
                         }
-                        p27.goals[idx] = { ...existing, title, area, quarter, status, progress, notes };
+                        p27.goals[idx] = { ...existing, title, area, quarter, status, progress, dueDate, notes };
                     }
                 } else {
                     const rawLines = (document.getElementById("p27GoalMilestonesInput").value || "")
@@ -11196,13 +12147,14 @@ service cloud.firestore {
                     const milestones = rawLines.map(text => ({ id: uid(), text, done: false }));
                     if (status === "done" && milestones.length === 0) progress = 100;
                     p27.goals.unshift({
-                        id: uid(), title, area, quarter, status, progress, notes, milestones, createdAt: Date.now()
+                        id: uid(), title, area, quarter, status, progress, dueDate, notes, milestones, createdAt: Date.now()
                     });
                 }
 
                 commitUserMutation(editId ? "Editar meta 2027" : "Nova meta 2027");
                 document.getElementById("p27GoalModal").classList.add("hidden");
                 renderPlan2027();
+                renderCalendar();
                 showToast(editId ? "Meta atualizada!" : "Meta adicionada ao plano de 2027!", "success");
             },
             deletePlan27Goal: async (id) => {
@@ -11416,6 +12368,152 @@ service cloud.firestore {
                 commitUserMutation("Salvar revisão mensal 2027");
                 renderPlan27MonthlyReviews();
                 showToast("Revisão mensal salva!", "success");
+            },
+
+            // --- Módulo 14: Inventário & Mochila ---
+            renderInventory,
+            setInvTab: (tab) => {
+                activeInvTab = tab === "catalog" ? "catalog" : "pack";
+                renderInventory();
+            },
+            setInvCatFilter: (catId) => {
+                activeInvCatFilter = catId || "all";
+                renderInventory();
+            },
+            toggleInvKitActive: (kitId) => {
+                const inv = ensureInventoryState();
+                const k = inv.kits.find(x => x.id === kitId);
+                if (!k) return;
+                k.active = !k.active;
+                commitUserMutation("Alternar situação do inventário");
+                renderInventory();
+            },
+            toggleInvItemPacked: (itemId) => {
+                const inv = ensureInventoryState();
+                const it = inv.items.find(x => x.id === itemId);
+                if (!it) return;
+                it.packed = !it.packed;
+                commitUserMutation("Marcar item na mochila");
+                renderInventory();
+            },
+            resetInvPacked: () => {
+                const inv = ensureInventoryState();
+                inv.items.forEach(it => { it.packed = false; });
+                commitUserMutation("Resetar checklist da mochila");
+                renderInventory();
+                showToast("Checklist da mochila resetado!", "info");
+            },
+            openInvItemModal: (editId = null, preselectActiveKits = false) => {
+                const inv = ensureInventoryState();
+                const it = editId ? inv.items.find(x => x.id === editId) : null;
+                document.getElementById("invItemModalTitle").textContent = it ? "✏️ Editar Item" : "🎒 Novo Item no Inventário";
+                document.getElementById("invItemEditId").value = it?.id || "";
+                document.getElementById("invItemNameInput").value = it?.name || "";
+                document.getElementById("invItemQtyInput").value = String(it?.qty || 1);
+                document.getElementById("invItemLocInput").value = it?.location || "";
+                document.getElementById("invItemNoteInput").value = it?.note || "";
+
+                const catSel = document.getElementById("invItemCatInput");
+                if (catSel) {
+                    catSel.innerHTML = inv.categories.map(c => `<option value="${c.id}">${esc(c.icon)} ${esc(c.name)}</option>`).join("");
+                    catSel.value = it?.category || (activeInvCatFilter !== "all" ? activeInvCatFilter : (inv.categories[0]?.id || ""));
+                }
+
+                const kitBox = document.getElementById("invItemKitsCheckboxes");
+                if (kitBox) {
+                    const selectedKits = it
+                        ? new Set(it.kits || [])
+                        : new Set(preselectActiveKits ? inv.kits.filter(k => k.active).map(k => k.id) : []);
+                    kitBox.innerHTML = inv.kits.map(k => `
+                        <label class="theme-sub-card px-2.5 py-2 flex items-center gap-2 text-xs cursor-pointer select-none">
+                            <input type="checkbox" value="${k.id}" ${selectedKits.has(k.id) ? "checked" : ""} class="inv-item-kit-chk w-3.5 h-3.5 checkbox-accent rounded">
+                            <span class="theme-text truncate">${esc(k.icon)} ${esc(k.name)}</span>
+                        </label>
+                    `).join("");
+                }
+
+                document.getElementById("invItemModal").classList.remove("hidden");
+            },
+            saveInvItem: (e) => {
+                e.preventDefault();
+                const inv = ensureInventoryState();
+                const editId = document.getElementById("invItemEditId").value;
+                const name = document.getElementById("invItemNameInput").value.trim();
+                const category = document.getElementById("invItemCatInput").value;
+                const qty = Math.max(1, parseInt(document.getElementById("invItemQtyInput").value, 10) || 1);
+                const location = document.getElementById("invItemLocInput").value.trim();
+                const note = document.getElementById("invItemNoteInput").value.trim();
+                const kits = Array.from(document.querySelectorAll(".inv-item-kit-chk:checked")).map(cb => cb.value);
+                if (!name) return;
+
+                if (editId) {
+                    const idx = inv.items.findIndex(x => x.id === editId);
+                    if (idx !== -1) inv.items[idx] = { ...inv.items[idx], name, category, qty, location, note, kits };
+                } else {
+                    inv.items.unshift({ id: uid(), name, category, qty, location, note, kits, packed: false });
+                }
+
+                commitUserMutation(editId ? "Editar item inventário" : "Novo item inventário");
+                document.getElementById("invItemModal").classList.add("hidden");
+                renderInventory();
+                showToast(editId ? "Item atualizado!" : "Item adicionado ao inventário!", "success");
+            },
+            deleteInvItem: async (id) => {
+                const ok = await showConfirm("Excluir Item", "Remover este item do inventário?", "Excluir", true);
+                if (!ok) return;
+                const inv = ensureInventoryState();
+                inv.items = inv.items.filter(x => x.id !== id);
+                commitUserMutation("Excluir item inventário");
+                renderInventory();
+            },
+            openInvKitModal: () => {
+                document.getElementById("invKitIconInput").value = "🎯";
+                document.getElementById("invKitNameInput").value = "";
+                document.getElementById("invKitColorInput").value = "#7852ee";
+                document.getElementById("invKitModal").classList.remove("hidden");
+            },
+            saveInvKit: (e) => {
+                e.preventDefault();
+                const inv = ensureInventoryState();
+                const icon = document.getElementById("invKitIconInput").value.trim() || "🎒";
+                const name = document.getElementById("invKitNameInput").value.trim();
+                const color = document.getElementById("invKitColorInput").value || "#7852ee";
+                if (!name) return;
+                inv.kits.push({ id: uid(), name, icon, color, active: true });
+                commitUserMutation("Nova situação de inventário");
+                document.getElementById("invKitModal").classList.add("hidden");
+                renderInventory();
+                showToast(`Situação "${name}" criada!`, "success");
+            },
+            deleteInvKit: async (kitId) => {
+                const inv = ensureInventoryState();
+                const k = inv.kits.find(x => x.id === kitId);
+                if (!k) return;
+                const ok = await showConfirm("Excluir Situação", `Remover a situação "${k.name}"? (Os itens continuam no catálogo.)`, "Excluir", true);
+                if (!ok) return;
+                inv.kits = inv.kits.filter(x => x.id !== kitId);
+                inv.items.forEach(it => { it.kits = (it.kits || []).filter(kid => kid !== kitId); });
+                commitUserMutation("Excluir situação inventário");
+                renderInventory();
+            },
+            openInvCatModal: () => {
+                document.getElementById("invCatIconInput").value = "📦";
+                document.getElementById("invCatNameInput").value = "";
+                document.getElementById("invCatColorInput").value = "#0ea5e9";
+                document.getElementById("invCatModal").classList.remove("hidden");
+            },
+            saveInvCategory: (e) => {
+                e.preventDefault();
+                const inv = ensureInventoryState();
+                const icon = document.getElementById("invCatIconInput").value.trim() || "📦";
+                const name = document.getElementById("invCatNameInput").value.trim();
+                const color = document.getElementById("invCatColorInput").value || "#0ea5e9";
+                if (!name) return;
+                inv.categories.push({ id: uid(), name, icon, color });
+                commitUserMutation("Nova categoria de inventário");
+                document.getElementById("invCatModal").classList.add("hidden");
+                renderInventory();
+                showToast(`Categoria "${name}" criada!`, "success");
             }
         };
 
