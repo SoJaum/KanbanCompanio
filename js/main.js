@@ -1,64 +1,60 @@
 // =========================================================
-// INICIALIZAÇÃO DO KANBAN COMPANION HUB (CARREGADOR DE VIEWS + BOOT)
+// INICIALIZAÇÃO DO KANBAN COMPANION HUB (MONTAGEM DE VIEWS + BOOT)
 // =========================================================
-const HUB_VIEW_FILES = [
-    "./views/kanban.html",
-    "./views/ideas.html",
-    "./views/links.html",
-    "./views/lists.html",
-    "./views/projects.html",
-    "./views/calendar.html",
-    "./views/readings.html",
-    "./views/radio.html",
-    "./views/pomodoro.html",
-    "./views/voice.html",
-    "./views/energy.html",
-    "./views/boardgames.html",
-    "./views/plan2027.html",
-    "./views/inventory.html"
+const HUB_VIEW_ORDER = [
+    "kanban",
+    "ideas",
+    "links",
+    "lists",
+    "projects",
+    "calendar",
+    "readings",
+    "radio",
+    "pomodoro",
+    "voice",
+    "energy",
+    "boardgames",
+    "plan2027",
+    "inventory",
+    "videos",
+    "commissions"
 ];
 
-async function loadHubViews() {
+function mountHubViews() {
+    const views = window.HUB_VIEWS || {};
+    const missing = [...HUB_VIEW_ORDER, "modals"].filter(k => typeof views[k] !== "string");
+    if (missing.length > 0) {
+        throw new Error(`Views não carregadas: ${missing.join(", ")}`);
+    }
+
     const viewport = document.getElementById("moduleViewport");
     const modalsRoot = document.getElementById("modalsRoot");
 
-    const [viewsHtml, modalsHtml] = await Promise.all([
-        Promise.all(HUB_VIEW_FILES.map(async (path) => {
-            const res = await fetch(path);
-            if (!res.ok) throw new Error(`Falha ao carregar ${path} (${res.status})`);
-            return res.text();
-        })),
-        fetch("./views/modals.html").then(async (res) => {
-            if (!res.ok) throw new Error(`Falha ao carregar ./views/modals.html (${res.status})`);
-            return res.text();
-        })
-    ]);
-
     if (viewport) {
-        viewport.innerHTML = viewsHtml.join("\n");
+        viewport.innerHTML = HUB_VIEW_ORDER.map(k => views[k]).join("\n");
     }
     if (modalsRoot) {
-        modalsRoot.innerHTML = modalsHtml;
+        modalsRoot.innerHTML = views.modals;
     }
 }
 
-async function bootstrapHub() {
+function bootstrapHub() {
     try {
-        await loadHubViews();
+        mountHubViews();
     } catch (err) {
-        console.error("Erro ao carregar views do Hub:", err);
+        console.error("Erro ao montar views do Hub:", err);
         const viewport = document.getElementById("moduleViewport");
         if (viewport) {
             viewport.innerHTML = `
                 <div class="flex-1 flex items-center justify-center p-6">
                     <div class="theme-surface-card p-6 max-w-md text-center space-y-3">
                         <div class="text-3xl">⚠️</div>
-                        <h3 class="font-bold text-base theme-text">Abra o Hub via servidor HTTP/HTTPS</h3>
+                        <h3 class="font-bold text-base theme-text">Falha ao carregar módulos</h3>
                         <p class="text-xs theme-muted leading-relaxed">
-                            Como o projeto agora está modularizado em sub-arquivos (<span class="mono">views/*.html</span>),
-                            navegadores bloqueiam o carregamento direto por <span class="mono">file://</span>.
-                            Abra pelo <strong>Live Server</strong> do VS Code ou pelo seu link no <strong>GitHub Pages</strong>.
+                            Confira se todas as pastas (<span class="mono">css/</span>, <span class="mono">views/</span> e <span class="mono">js/</span>)
+                            foram enviadas junto com o <span class="mono">index.html</span>.
                         </p>
+                        <div class="text-[11px] mono theme-sub-card p-2 text-red-400 break-words">${esc(err?.message || String(err))}</div>
                     </div>
                 </div>
             `;

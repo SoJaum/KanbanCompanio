@@ -68,6 +68,8 @@ function renderAll() {
     renderBoardgames();
     renderPlan2027();
     renderInventory();
+    renderVideos();
+    renderCommissions();
     updateRtdbStatusUI();
     updateSyncUI();
 }
@@ -113,6 +115,7 @@ function activateAccountSession(acc, remember = true) {
     activeListId = state.lists[0]?.id || null;
     activeProjectId = state.projects[0]?.id || null;
     activeRadioStationId = state.radioStations[0]?.id || null;
+    activeVideoId = state.videos?.items?.[0]?.id || null;
     pomoMode = "work";
     pomoTotalSec = getPomoDurationSec("work");
     pomoRemainingSec = pomoTotalSec;
@@ -182,6 +185,10 @@ window.app = {
             renderPlan2027();
         } else if (modId === "inventory") {
             renderInventory();
+        } else if (modId === "videos") {
+            renderVideos();
+        } else if (modId === "commissions") {
+            renderCommissions();
         }
     },
     openMobileMore: () => {

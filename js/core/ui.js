@@ -209,6 +209,10 @@ function renderHeaderForModule() {
         actionsEl.innerHTML = `<button onclick="app.openPlan27GoalModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Meta 2027</button>`;
     } else if (activeModule === "inventory") {
         actionsEl.innerHTML = `<button onclick="app.openInvItemModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Item</button>`;
+    } else if (activeModule === "videos") {
+        actionsEl.innerHTML = `<button onclick="app.openVideoModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Vídeo</button>`;
+    } else if (activeModule === "commissions") {
+        actionsEl.innerHTML = `<button onclick="app.openCommissionModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Encomenda</button>`;
     } else {
         actionsEl.innerHTML = "";
     }

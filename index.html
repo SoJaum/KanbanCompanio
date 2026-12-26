@@ -18,6 +18,8 @@
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (Leitura de planilhas .xlsx / .xls / .csv no navegador) -->
+    <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
     <!-- Fontes Google para os temas: Inter, JetBrains Mono, Cinzel, Crimson Pro, Space Grotesk, VT323 e Fredoka (Club Penguin) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -158,7 +160,8 @@
                 <div class="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin" style="border-color: var(--accent); border-top-color: transparent;"></div>
                 <span class="text-xs font-semibold">Carregando módulos do Kanban Hub...</span>
             </div>
-            </div>
+        </main>
+    </div>
 
     <!-- =========================================================
          BARRA DE NAVEGAÇÃO INFERIOR (CELULAR)
@@ -172,6 +175,25 @@
     <!-- =========================================================
          SCRIPTS MODULARIZADOS (ORDEM GARANTIDA COM DEFER)
          ========================================================= -->
+    <!-- Views (HTML modularizado sem depender de fetch) -->
+    <script defer src="./views/kanban.js"></script>
+    <script defer src="./views/ideas.js"></script>
+    <script defer src="./views/links.js"></script>
+    <script defer src="./views/lists.js"></script>
+    <script defer src="./views/projects.js"></script>
+    <script defer src="./views/calendar.js"></script>
+    <script defer src="./views/readings.js"></script>
+    <script defer src="./views/radio.js"></script>
+    <script defer src="./views/pomodoro.js"></script>
+    <script defer src="./views/voice.js"></script>
+    <script defer src="./views/energy.js"></script>
+    <script defer src="./views/boardgames.js"></script>
+    <script defer src="./views/plan2027.js"></script>
+    <script defer src="./views/inventory.js"></script>
+    <script defer src="./views/videos.js"></script>
+    <script defer src="./views/commissions.js"></script>
+    <script defer src="./views/modals.js"></script>
+
     <!-- Core -->
     <script defer src="./js/core/firebase.js"></script>
     <script defer src="./js/core/config.js"></script>
@@ -195,6 +217,8 @@
     <script defer src="./js/modules/boardgames.js"></script>
     <script defer src="./js/modules/plan2027.js"></script>
     <script defer src="./js/modules/inventory.js"></script>
+    <script defer src="./js/modules/videos.js"></script>
+    <script defer src="./js/modules/commissions.js"></script>
 
     <!-- Inicialização -->
     <script defer src="./js/main.js"></script>

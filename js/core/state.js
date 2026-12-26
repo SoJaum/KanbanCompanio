@@ -1,3 +1,120 @@
+function createDefaultVideosSeed(isPrimaryJp = true) {
+    if (!isPrimaryJp) {
+        return { series: [], items: [] };
+    }
+    return {
+        series: [
+            { id: "ser_gm", name: "Como Mestrar do Zero", platform: "tiktok", color: "#06b6d4", desc: "Série curta ensinando passo a passo como começar a mestrar RPG." },
+            { id: "ser_rev", name: "Reviews & Histórias de RPG", platform: "youtube", color: "#ef4444", desc: "Vídeos longos de análise de sistemas, livros e histórias marcantes." }
+        ],
+        items: [
+            {
+                id: "vid_ex1",
+                title: "Exemplo: O que vai dentro da minha maleta de Mestre",
+                platform: "youtube",
+                status: "scripting",
+                seriesId: "ser_rev",
+                episode: 1,
+                thumbIdea: "Maleta aberta na mesa + seta apontando para os dados",
+                hook: "Você não precisa gastar uma fortuna para montar um kit de mestre completo.",
+                tags: ["rpg", "maleta", "dicas"],
+                script: "1. Introdução rápida mostrando a maleta fechada\n2. Compartimento de dados, fichas e marcadores\n3. Escudo do mestre e itens improvisados\n4. Resumo do que realmente faz diferença na mesa",
+                cta: "Comenta aí o que nunca falta na sua mochila de RPG!",
+                prodNotes: "Gravar plano superior (top-down) na mesa com boa iluminação.",
+                createdAt: Date.now() - 2000,
+                updatedAt: Date.now() - 2000
+            }
+        ]
+    };
+}
+
+function normalizeVideosState(rawV, isPrimaryJp = true) {
+    const base = createDefaultVideosSeed(isPrimaryJp);
+    if (!rawV || typeof rawV !== "object") return base;
+    const validPlats = ["youtube", "shorts", "tiktok", "reels"];
+    const validSts = ["idea", "scripting", "filming", "editing", "published"];
+
+    const series = Array.isArray(rawV.series) ? rawV.series.map(s => ({
+        id: s.id || uid(),
+        name: String(s.name || "Série"),
+        platform: validPlats.includes(s.platform) ? s.platform : "youtube",
+        color: /^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color : "#ef4444",
+        desc: String(s.desc || "")
+    })) : [];
+
+    const seriesIds = new Set(series.map(s => s.id));
+    const items = Array.isArray(rawV.items) ? rawV.items.map(v => ({
+        id: v.id || uid(),
+        title: String(v.title || "Ideia de Vídeo"),
+        platform: validPlats.includes(v.platform) ? v.platform : "youtube",
+        status: validSts.includes(v.status) ? v.status : "idea",
+        seriesId: seriesIds.has(v.seriesId) ? v.seriesId : "",
+        episode: Math.max(0, parseInt(v.episode, 10) || 0),
+        thumbIdea: String(v.thumbIdea || ""),
+        hook: String(v.hook || ""),
+        tags: Array.isArray(v.tags) ? v.tags.map(t => String(t).trim()).filter(Boolean) : [],
+        script: String(v.script || ""),
+        cta: String(v.cta || ""),
+        prodNotes: String(v.prodNotes || ""),
+        createdAt: typeof v.createdAt === "number" ? v.createdAt : Date.now(),
+        updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : Date.now()
+    })) : [];
+
+    return { series, items };
+}
+
+function createDefaultCommissionsSeed(isPrimaryJp = true) {
+    if (!isPrimaryJp) return [];
+    return [
+        {
+            id: "comm_ex1",
+            title: "Exemplo: Maleta do Mestre Personalizada",
+            client: "Cliente Exemplo",
+            contact: "@cliente",
+            category: "Maleta RPG",
+            status: "producing",
+            price: 180,
+            deposit: 90,
+            payStatus: "deposit",
+            deadline: "",
+            notes: "Edite ou apague este exemplo e cadastre suas encomendas reais.",
+            steps: [
+                { id: "cs_1", text: "Briefing e orçamento aprovados", done: true },
+                { id: "cs_2", text: "Sinal / pagamento confirmado", done: true },
+                { id: "cs_3", text: "Separação de materiais / divisórias", done: false },
+                { id: "cs_4", text: "Montagem e acabamento", done: false },
+                { id: "cs_5", text: "Foto final p/ cliente e entrega", done: false }
+            ],
+            createdAt: Date.now()
+        }
+    ];
+}
+
+function normalizeCommissionsState(rawC, isPrimaryJp = true) {
+    if (!Array.isArray(rawC)) return createDefaultCommissionsSeed(isPrimaryJp);
+    const validSt = ["quote", "producing", "finishing", "ready", "delivered"];
+    const validPay = ["pending", "deposit", "paid"];
+    return rawC.map(c => ({
+        id: c.id || uid(),
+        title: String(c.title || "Encomenda"),
+        client: String(c.client || "Cliente"),
+        contact: String(c.contact || ""),
+        category: String(c.category || ""),
+        status: validSt.includes(c.status) ? c.status : "quote",
+        price: Math.max(0, Number(c.price) || 0),
+        deposit: Math.max(0, Number(c.deposit) || 0),
+        payStatus: validPay.includes(c.payStatus) ? c.payStatus : "pending",
+        deadline: /^\d{4}-\d{2}-\d{2}$/.test(String(c.deadline || "")) ? String(c.deadline) : "",
+        notes: String(c.notes || ""),
+        steps: Array.isArray(c.steps) ? c.steps.map(sp => ({
+            id: sp.id || uid(),
+            text: String(sp.text || ""),
+            done: Boolean(sp.done)
+        })).filter(sp => sp.text) : [],
+        createdAt: typeof c.createdAt === "number" ? c.createdAt : Date.now()
+    }));
+}
+
 function createDefaultInventorySeed(isPrimaryJp = true) {
     const categories = [
         { id: "cat_rpg",    name: "Mestrar RPG",    icon: "🎲", color: "#e11d48" },
@@ -366,6 +483,8 @@ function createDefaultSeedState(isPrimaryJp = true) {
             boardgames: createDefaultBoardgamesSeed(),
             plan2027: createDefaultPlan2027Seed(),
             inventory: createDefaultInventorySeed(false),
+            videos: createDefaultVideosSeed(false),
+            commissions: createDefaultCommissionsSeed(false),
             rtdbConfig: {
                 databaseURL: "",
                 uid: "",
@@ -450,6 +569,8 @@ function createDefaultSeedState(isPrimaryJp = true) {
         boardgames: createDefaultBoardgamesSeed(),
         plan2027: createDefaultPlan2027Seed(),
         inventory: createDefaultInventorySeed(true),
+        videos: createDefaultVideosSeed(true),
+        commissions: createDefaultCommissionsSeed(true),
         rtdbConfig: {
             databaseURL: DEFAULT_RTDB_URL,
             uid: "jp",
@@ -643,6 +764,8 @@ function normalizeState(raw, fallbackIsSeed = false, isPrimaryJp = Boolean(curre
         boardgames: normalizeBoardgamesState(raw.boardgames),
         plan2027: normalizePlan2027State(raw.plan2027),
         inventory: normalizeInventoryState(raw.inventory, isPrimaryJp),
+        videos: normalizeVideosState(raw.videos, isPrimaryJp),
+        commissions: normalizeCommissionsState(raw.commissions, isPrimaryJp),
         rtdbConfig: {
             databaseURL: resolvedRtdbUrl,
             uid: resolvedUid || (isPrimaryJp ? "jp" : ""),
@@ -675,7 +798,9 @@ function countTotalItems(st) {
         (st.plan2027?.goals ? st.plan2027.goals.length : 0) +
         (st.plan2027?.habits ? st.plan2027.habits.length : 0) +
         (st.plan2027?.bucketList ? st.plan2027.bucketList.length : 0) +
-        (st.inventory?.items ? st.inventory.items.length : 0)
+        (st.inventory?.items ? st.inventory.items.length : 0) +
+        (st.videos?.items ? st.videos.items.length : 0) +
+        (Array.isArray(st.commissions) ? st.commissions.length : 0)
     );
 }
 
@@ -752,6 +877,10 @@ let activePlan27ReviewMonth = "2027-01";
 let calendarViewMode = "wheel"; // wheel | grid
 let activeInvTab = "pack"; // pack | catalog
 let activeInvCatFilter = "all";
+let activeVideosTab = "ideas"; // ideas | series | scripts
+let activeVideoStatusFilter = "all";
+let activeVideoId = null;
+let activeCommStatusFilter = "active"; // active | all | quote | producing | finishing | ready | delivered
 
 const nowDate = new Date();
 let calYear = nowDate.getFullYear();
