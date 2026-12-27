@@ -212,7 +212,7 @@ function renderHeaderForModule() {
     } else if (activeModule === "videos") {
         actionsEl.innerHTML = `<button onclick="app.openVideoModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Vídeo</button>`;
     } else if (activeModule === "commissions") {
-        actionsEl.innerHTML = `<button onclick="app.openCommissionModal()" class="btn-primary px-3 py-1.5 text-xs font-bold">+ Encomenda</button>`;
+        actionsEl.innerHTML = `<button onclick="app.openCommissionModal()" class="btn-primary px-2.5 sm:px-3 py-1.5 text-xs font-bold">+<span class="hidden sm:inline"> Encomenda</span></button>`;
     } else {
         actionsEl.innerHTML = "";
     }

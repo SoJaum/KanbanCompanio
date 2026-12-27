@@ -215,7 +215,9 @@ function renderCommissions() {
                         </select>
                     </div>
                     <button onclick="app.promoteCommissionToKanban('${c.id}')" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold shrink-0" title="Criar Post-it no Kanban">📌 Post-it</button>
-                </div>
+                        <button onclick="app.copyMaleta3DLink('${c.id}')" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold shrink-0" title="Copiar link do configurador 3D para este cliente">📐 Link 3D</button>
+                    <button onclick="app.generateMdfCutImage('${c.id}')" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold shrink-0" title="Gerar imagem com plano de corte para a fábrica de MDF">🪵 Ficha MDF</button>
+                    </div>
             </div>
         `;
     }).join("");
@@ -564,7 +566,237 @@ Object.assign(window.app, {
         });
         commitUserMutation("Encomenda enviada ao Kanban");
         renderKanban();
-        renderEnergy();
+renderEnergy();
         showToast(`📌 Encomenda enviada ao Kanban como ${code}!`, "success");
+    },
+    copyMaleta3DLink: (commId = "") => {
+        const baseUrl = location.href.replace(/[^/]*$/, "") + "maleta3d.html";
+        if (!commId) {
+            copyTextSafe(baseUrl);
+            return;
+        }
+        const c = ensureCommissionsState().find(x => x.id === commId);
+        if (!c) return;
+        const qs = new URLSearchParams({
+            id: c.id,
+            cliente: c.client || "",
+            contato: c.contact || "",
+            cor: (c.title || "").replace(/^Maleta RPG\s*[—-]\s*/i, "")
+        });
+        copyTextSafe(`${baseUrl}?${qs.toString()}`);
+        showToast("Link 3D personalizado copiado! Mande para o cliente.", "success");
+    },
+    syncMaleta3DOrders: async () => {
+        const okSdk = await ensureFirebase();
+        if (!okSdk || !db || !fbSdk) {
+            showToast("Sem conexão com o Firebase.", "error");
+            return;
+        }
+        try {
+            const snap = await fbSdk.getDocs(fbSdk.collection(db, "maleta_pedidos"));
+            const list = ensureCommissionsState();
+            let updated = 0;
+            let created = 0;
+
+            snap.forEach((docSnap) => {
+                const d = docSnap.data();
+                if (!d || !d.client) return;
+
+                const specLine = `📐 3D CONFIRMADO: ${d.height}cm (A) × ${d.width}cm (L — portas ${d.doorWidth}cm) × ${d.depth}cm (P) | Interna: ${d.internalDepth}cm | 🎨 ${d.color}`;
+                const existing = list.find(c =>
+                    (d.commissionId && c.id === d.commissionId) ||
+                    (normCommText(c.client) === normCommText(d.client))
+                );
+
+                if (existing) {
+                    if ((existing.notes || "").includes(specLine)) return;
+                    existing.title = `Maleta RPG — ${d.color}`;
+                    existing.notes = `${specLine}\n${existing.notes || ""}`.trim();
+                    updated++;
+                } else {
+                    list.unshift({
+                        id: uid(),
+                        title: `Maleta RPG — ${d.color}`,
+                        client: d.client,
+                        contact: d.contact || "",
+                        category: "Maleta RPG",
+                        status: "quote",
+                        price: 0,
+                        deposit: 0,
+                        payStatus: "pending",
+                        deadline: "",
+                        notes: specLine,
+                        steps: DEFAULT_COMM_STEPS.map(text => ({ id: uid(), text, done: false })),
+                        createdAt: d.confirmedAt || Date.now()
+                    });
+                    created++;
+                }
+            });
+
+            if (updated > 0 || created > 0) {
+                commitUserMutation(`Sincronizar 3D (${created} novas, ${updated} atualizadas)`);
+                renderCommissions();
+                showToast(`✅ 3D sincronizado: ${created} nova(s) e ${updated} atualizada(s)!`, "success");
+            } else {
+                showToast("Nenhuma confirmação 3D nova no momento.", "info");
+            }
+        } catch (err) {
+            console.error(err);
+            showToast("Erro ao puxar pedidos 3D. Confira as regras do Firestore.", "error");
+        }
+    },
+
+    generateMdfCutImage: (commId) => {
+        const c = ensureCommissionsState().find(x => x.id === commId);
+        if (!c) return;
+
+        // 1. Extrai medidas confirmadas no 3D (ou usa a base padrão 30x50x7)
+        const m = String(c.notes || "").match(/3D CONFIRMADO:\s*([\d.]+)cm\s*\(A\)\s*×\s*([\d.]+)cm.*?×\s*([\d.]+)cm\s*\(P\)\s*\|\s*Interna:\s*([\d.]+)cm/i);
+        const H = m ? parseFloat(m[1]) : 30;
+        const W = m ? parseFloat(m[2]) : 50;
+        const D = m ? parseFloat(m[3]) : 7;
+        const IntD = m ? parseFloat(m[4]) : 5.2;
+
+        const e = 0.9; // espessura MDF 9mm (0.9 cm)
+        const wP = +(W / 2).toFixed(1);
+        const dHalf = +(D / 2).toFixed(1);
+        const dStrip = +(dHalf - e).toFixed(1);
+        const hInner = +(H - 2 * e).toFixed(1);
+
+        const cor = (c.title || "").replace(/^Maleta RPG\s*[—-]\s*/i, "") || "A definir";
+
+        // 2. Cria Canvas técnico (900 x 640 px — leve e nítido p/ WhatsApp)
+        const canvas = document.createElement("canvas");
+        canvas.width = 900;
+        canvas.height = 640;
+        const ctx = canvas.getContext("2d");
+
+        // Fundo branco
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 900, 640);
+
+        // Cabeçalho
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(0, 0, 900, 74);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 22px system-ui, sans-serif";
+        ctx.fillText("FICHA DE CORTE MDF — MALETA DO MESTRE", 28, 34);
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "bold 14px system-ui, sans-serif";
+        ctx.fillText(`Cliente: ${c.client}   |   Cor: ${cor}   |   MDF: 9mm (0,9 cm)`, 28, 58);
+
+        // Resumo de medidas externas
+        ctx.fillStyle = "#f4f4f5";
+        ctx.fillRect(28, 92, 844, 42);
+        ctx.strokeStyle = "#d4d4d8";
+        ctx.strokeRect(28, 92, 844, 42);
+        ctx.fillStyle = "#18181b";
+        ctx.font = "bold 14px monospace";
+        ctx.fillText(
+            `EXTERNO: ${H}cm (Alt) × ${W}cm (Larg) × ${D}cm (Prof)   |   PORTAS: 2× ${wP}cm   |   INTERNO: ${IntD}cm`,
+            42, 118
+        );
+
+        // 3. Desenho técnico 2D (Esquerda: vista aberta | Direita: perfil)
+        const drawY = 178;
+        const scale = Math.min(340 / (W * 2), 150 / H);
+        const drawW = W * scale;
+        const drawH = H * scale;
+        const drawDoor = wP * scale;
+        const startX = 48;
+
+        ctx.strokeStyle = "#18181b";
+        ctx.lineWidth = 2;
+        ctx.fillStyle = "#fef3c7";
+
+        // Porta esquerda + Corpo central + Porta direita
+        ctx.fillRect(startX, drawY, drawDoor, drawH);
+        ctx.strokeRect(startX, drawY, drawDoor, drawH);
+        ctx.fillRect(startX + drawDoor, drawY, drawW, drawH);
+        ctx.strokeRect(startX + drawDoor, drawY, drawW, drawH);
+        ctx.fillRect(startX + drawDoor + drawW, drawY, drawDoor, drawH);
+        ctx.strokeRect(startX + drawDoor + drawW, drawY, drawDoor, drawH);
+
+        // Rótulos no desenho
+        ctx.fillStyle = "#18181b";
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`PORTA (${wP}cm)`, startX + drawDoor / 2, drawY + drawH / 2 + 4);
+        ctx.fillText(`CORPO (${W}cm)`, startX + drawDoor + drawW / 2, drawY + drawH / 2 + 4);
+        ctx.fillText(`PORTA (${wP}cm)`, startX + drawDoor + drawW + drawDoor / 2, drawY + drawH / 2 + 4);
+        ctx.fillText(`← Largura aberta: ${W * 2} cm →`, startX + drawDoor + drawW / 2, drawY - 12);
+
+        // Cota de altura
+        ctx.textAlign = "left";
+        ctx.fillText(`↕ ${H}cm`, startX + drawDoor * 2 + drawW + 10, drawY + drawH / 2 + 4);
+
+        // Vista de perfil (Profundidade fechada)
+        const profX = 620;
+        const profW = Math.max(44, D * 9);
+        ctx.fillStyle = "#e4e4e7";
+        ctx.fillRect(profX, drawY, profW / 2, drawH);
+        ctx.strokeRect(profX, drawY, profW / 2, drawH);
+        ctx.fillRect(profX + profW / 2, drawY, profW / 2, drawH);
+        ctx.strokeRect(profX + profW / 2, drawY, profW / 2, drawH);
+        ctx.fillStyle = "#18181b";
+        ctx.textAlign = "center";
+        ctx.fillText(`PERFIL (${D}cm)`, profX + profW / 2, drawY - 12);
+        ctx.font = "11px monospace";
+        ctx.fillText(`${dHalf} + ${dHalf}cm`, profX + profW / 2, drawY + drawH + 18);
+
+        // 4. Tabela de Plano de Corte (15 peças)
+        ctx.textAlign = "left";
+        const tblY = 385;
+        ctx.fillStyle = "#18181b";
+        ctx.font = "bold 15px system-ui, sans-serif";
+        ctx.fillText("PLANO DE CORTE — LISTA DE PEÇAS (MDF 9mm | Fundo sobreposto)", 28, tblY);
+
+        const rows = [
+            ["QTD", "PEÇA", "MEDIDA (cm)", "OBSERVAÇÃO"],
+            ["1×", "Fundo do Corpo Central", `${W} × ${H} cm`, "Painel traseiro principal"],
+            ["2×", "Topo / Base do Corpo", `${W} × ${dStrip} cm`, `Prof. corpo (${dHalf}) - 0,9cm`],
+            ["2×", "Laterais do Corpo", `${hInner} × ${dStrip} cm`, `Alt (${H}) - 1,8cm (encaixe)`],
+            ["2×", "Fundos das Portas", `${wP} × ${H} cm`, "1 p/ cada porta lateral"],
+            ["4×", "Topo / Base das Portas", `${wP} × ${dStrip} cm`, "2 p/ cada porta"],
+            ["4×", "Laterais das Portas", `${hInner} × ${dStrip} cm`, "2 p/ cada porta"]
+        ];
+
+        rows.forEach((r, i) => {
+            const y = tblY + 14 + i * 30;
+            if (i === 0) {
+                ctx.fillStyle = "#27272a";
+                ctx.fillRect(28, y, 844, 28);
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 12px monospace";
+            } else {
+                ctx.fillStyle = i % 2 === 0 ? "#f4f4f5" : "#ffffff";
+                ctx.fillRect(28, y, 844, 28);
+                ctx.strokeStyle = "#e4e4e7";
+                ctx.strokeRect(28, y, 844, 28);
+                ctx.fillStyle = "#18181b";
+                ctx.font = "13px monospace";
+            }
+            ctx.fillText(r[0], 40, y + 19);
+            ctx.fillText(r[1], 110, y + 19);
+            ctx.font = i === 0 ? "bold 12px monospace" : "bold 13px monospace";
+            ctx.fillText(r[2], 380, y + 19);
+            ctx.font = i === 0 ? "bold 12px monospace" : "12px system-ui, sans-serif";
+            ctx.fillText(r[3], 560, y + 19);
+        });
+
+        // Rodapé
+        ctx.fillStyle = "#71717a";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.fillText("Total: 15 peças em MDF 9mm • Conferir sentido do corte e descontos conforme serra da marcenaria.", 28, 624);
+
+        // 5. Baixa o PNG automaticamente
+        const slug = sanitizeSyncKey(c.client || "cliente").toLowerCase().slice(0, 30) || "maleta";
+        const a = document.createElement("a");
+        a.download = `corte_mdf_${slug}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        showToast("🪵 Ficha de corte MDF baixada em PNG!", "success");
     }
+
+    
 });
