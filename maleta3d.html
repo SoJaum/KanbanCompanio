@@ -166,9 +166,21 @@
     const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.1, 500);
     camera.position.set(0, 26, 78);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "default" });
+    } catch {
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: false });
+      } catch {
+        host.innerHTML = `<div class="h-full flex items-center justify-center p-4 text-center text-xs text-amber-300">⚠️ Seu navegador bloqueou o 3D (WebGL). Toque nos 3 pontinhos e escolha <b>Abrir no Chrome / Safari</b>.</div>`;
+        throw new Error("WebGL indisponível");
+      }
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
     host.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -348,11 +360,15 @@
     syncLabels();
     rebuildCase();
 
-    window.addEventListener("resize", () => {
-      camera.aspect = host.clientWidth / host.clientHeight;
+    function fitCanvas() {
+      const w = host.clientWidth || window.innerWidth;
+      const h = host.clientHeight || Math.round(window.innerHeight * 0.42);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(host.clientWidth, host.clientHeight);
-    });
+      renderer.setSize(w, h, false);
+    }
+    fitCanvas();
+    new ResizeObserver(fitCanvas).observe(host);
     (function animate() {
       requestAnimationFrame(animate);
       controls.update();
